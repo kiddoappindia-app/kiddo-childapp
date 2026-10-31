@@ -1,0 +1,129 @@
+{
+  "project_info": {
+    "project_number": "16467957516",
+    "project_id": "kiddoapp-india",
+    "storage_bucket": "kiddoapp-india.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:16467957516:android:a5df04bbfc63431fc99b29",
+        "android_client_info": {
+          "package_name": "kiddoapp.in"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "16467957516-vs5ig00r7vm3s5hm8gnkbtc0qlfqst4n.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCekWn-Wmx57EhW5dqiQuKnEyIdXDbAQMo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "16467957516-vs5ig00r7vm3s5hm8gnkbtc0qlfqst4n.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:16467957516:android:f072ab756ac7c10dc99b29",
+        "android_client_info": {
+          "package_name": "kiddoapp.in.child"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "16467957516-4t5en5smgd3dm7d5i8s4l6j2su5336h5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "kiddoapp.in.child",
+            "certificate_hash": "4c758d4fd85f04bb51475830329ff17a2e013ba2"
+          }
+        },
+        {
+          "client_id": "16467957516-edgli2lnte8bgk27v6p3ei36varra8an.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "kiddoapp.in.child",
+            "certificate_hash": "5f17e9ce2225e6cc9e74bd4e20a0c16ace2c705f"
+          }
+        },
+        {
+          "client_id": "16467957516-vs5ig00r7vm3s5hm8gnkbtc0qlfqst4n.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCekWn-Wmx57EhW5dqiQuKnEyIdXDbAQMo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "16467957516-vs5ig00r7vm3s5hm8gnkbtc0qlfqst4n.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:16467957516:android:ea5c3caa0900dc5ec99b29",
+        "android_client_info": {
+          "package_name": "kiddoapp.in.parent"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "16467957516-bqi93i7n7gr2o5b989rfutko91dolka5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "kiddoapp.in.parent",
+            "certificate_hash": "5f17e9ce2225e6cc9e74bd4e20a0c16ace2c705f"
+          }
+        },
+        {
+          "client_id": "16467957516-hall76heck3utiurflr7ef5kl35k3so6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "kiddoapp.in.parent",
+            "certificate_hash": "4c758d4fd85f04bb51475830329ff17a2e013ba2"
+          }
+        },
+        {
+          "client_id": "16467957516-vs5ig00r7vm3s5hm8gnkbtc0qlfqst4n.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCekWn-Wmx57EhW5dqiQuKnEyIdXDbAQMo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "16467957516-vs5ig00r7vm3s5hm8gnkbtc0qlfqst4n.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

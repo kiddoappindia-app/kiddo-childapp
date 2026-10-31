@@ -1,0 +1,18 @@
+# Copy this file to `key.properties` (gitignored) and fill in the values.
+#
+# The KidDo release keystore signs BOTH the child and parent apps, and every
+# published update must use the exact same key — Android refuses to install an
+# update signed with a different key. Keep the .jks file and these passwords
+# backed up somewhere safe (password manager / secure vault).
+#
+# The keystore is generated once, with the same store/key password:
+#   keytool -genkeypair -v -keystore kiddo-release.jks -alias kiddo \
+#     -keyalg RSA -keysize 2048 -validity 10000 \
+#     -storepass <password> -keypass <password> \
+#     -dname "CN=KidDo, OU=Mobile, O=KidDo App, L=Mumbai, ST=Maharashtra, C=IN"
+#
+# storeFile is resolved relative to `android/app/`.
+storePassword=change-me
+keyPassword=change-me
+keyAlias=kiddo
+storeFile=../kiddo-release.jks

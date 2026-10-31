@@ -1,0 +1,69 @@
+name: kiddo_child
+description: "KidDo! - Learn, play, and earn rewards"
+publish_to: "none"
+version: 1.0.7+8
+
+environment:
+  sdk: "^3.12.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  kiddo_shared:
+    path: packages/kiddo_shared
+
+  cupertino_icons: ^1.0.8
+
+  # State management
+  provider: ^6.0.0
+
+  # Networking
+  http: ^1.2.0
+
+  # Environment
+  flutter_dotenv: ^5.1.0
+
+  # Firebase
+  firebase_core: ^4.9.0
+  firebase_auth: ^6.5.1
+  firebase_messaging: ^16.2.2
+  google_sign_in: ^6.2.1
+
+  # UI & Animation
+  lottie: ^3.3.3
+  flutter_animate: ^4.5.2
+  google_fonts: ^8.1.0
+  flutter_tts: ^4.2.5
+
+  # Storage
+  shared_preferences: ^2.5.5
+  flutter_secure_storage: ^9.2.0
+  image_picker: ^1.2.2
+  webview_flutter: ^4.9.0
+
+  # Notifications
+  flutter_local_notifications: ^18.0.1
+
+  # Games
+  simple_chess_board: ^1.9.0
+  chess: ^0.8.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - .env
+    - assets/branding/
+    - assets/icons/
+    - assets/illustrations/
+    - assets/animations/
+    - assets/lottie/themes/cosmic/dashboard.json
+    - assets/lottie/themes/jungle/dashboard.json
