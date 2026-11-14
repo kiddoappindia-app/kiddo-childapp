@@ -347,6 +347,10 @@ class Endpoints {
   static const String notificationsPreferences = '/notifications/preferences';
   static String notificationsPreferencesChild(String childId) =>
       '/notifications/preferences/$childId';
+  static const String notificationsInbox = '/notifications';
+  static const String notificationsUnreadCount = '/notifications/unread-count';
+  static const String notificationsReadAll = '/notifications/read-all';
+  static String notificationRead(String id) => '/notifications/$id/read';
 
   // ─── Sync ────────────────────────────────────────────────────────────
   static String syncDomain(String domain) => '/sync/$domain';

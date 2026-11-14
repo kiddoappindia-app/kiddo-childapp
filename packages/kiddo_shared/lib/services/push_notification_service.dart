@@ -8,6 +8,7 @@ import '../api/endpoints.dart';
 import 'event_bus.dart';
 import 'local_cache.dart';
 import 'logger.dart';
+import 'notification_inbox_service.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -310,6 +311,7 @@ class PushNotificationService extends ChangeNotifier {
     });
 
     _cacheNotification(message);
+    unawaited(NotificationInboxService.instance.refreshUnreadCount());
   }
 
   void _handleNotificationOpened(RemoteMessage message) {
@@ -332,7 +334,13 @@ class PushNotificationService extends ChangeNotifier {
     } else if (category != null) {
       _navigateToDeepLink('', category: category);
     }
+
+    unawaited(NotificationInboxService.instance.refreshUnreadCount());
   }
+
+  /// Resolves a notification-center row to an allowlisted app route.
+  static String? routeForNotification({String? deepLink, String? category}) =>
+      routeFromDeepLink(deepLink, category: category);
 
   void _navigateToDeepLink(String deepLink, {String? category}) {
     final route = routeFromDeepLink(deepLink, category: category);
