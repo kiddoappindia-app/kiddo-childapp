@@ -323,8 +323,11 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen> {
             .toList()
           ..sort(QuestTaskStyle.compareForBoard);
 
+    // The Active lane is today's board. Dated tasks from earlier days must not
+    // linger there (recurring instances used to pile up forever); review and
+    // done keep their history because those lanes are not a to-do list.
     final activeTasks =
-        _tasks.where((task) => !task.isArchived && task.isActive).toList()
+        todayTasks.where((task) => task.isActive).toList()
           ..sort(QuestTaskStyle.compareForBoard);
     final reviewTasks =
         _tasks.where((task) => !task.isArchived && task.isReview).toList()
