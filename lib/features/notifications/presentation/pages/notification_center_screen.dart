@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:kiddo_shared/models/app_notification.dart';
 import 'package:kiddo_shared/services/notification_inbox_service.dart';
@@ -25,6 +27,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
   final ScrollController _scroll = ScrollController();
   List<AppNotification> _items = [];
   String? _nextCursor;
+  int _unreadCount = 0;
   bool _loading = true;
   bool _loadingMore = false;
   bool _markingAll = false;
@@ -65,6 +68,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
       } else {
         _items = page.items;
         _nextCursor = page.nextCursor;
+        _unreadCount = page.unreadCount;
         _error = null;
       }
     });
@@ -84,6 +88,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         final existing = _items.map((item) => item.id).toSet();
         _items.addAll(page.items.where((item) => !existing.contains(item.id)));
         _nextCursor = page.nextCursor;
+        _unreadCount = page.unreadCount;
       }
     });
   }
@@ -95,15 +100,17 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     }
   }
 
-  bool get _hasUnread => _items.any((item) => !item.isRead);
+  bool get _hasUnread => _unreadCount > 0;
 
   Future<void> _markAllRead() async {
     if (_markingAll || !_hasUnread) return;
 
     final previous = List<AppNotification>.from(_items);
+    final previousUnread = _unreadCount;
     final now = DateTime.now();
     setState(() {
       _markingAll = true;
+      _unreadCount = 0;
       _items = _items
           .map((item) => item.isRead ? item : item.copyWith(readAt: now))
           .toList();
@@ -116,38 +123,62 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
 
     setState(() {
       _markingAll = false;
-      if (result == null) _items = previous;
+      if (result == null) {
+        _items = previous;
+        _unreadCount = previousUnread;
+      } else {
+        _unreadCount = result;
+      }
     });
+  }
+
+  void _navigate(String? route) {
+    if (route == null || route == '/notifications') return;
+    if (ModalRoute.of(context)?.settings.name == route) return;
+    unawaited(Navigator.pushNamed(context, route));
   }
 
   Future<void> _open(AppNotification item) async {
     if (_openingIds.contains(item.id)) return;
     _openingIds.add(item.id);
 
-    final index = _items.indexWhere((row) => row.id == item.id);
-    final previous = index >= 0 ? _items[index] : item;
-    if (index >= 0 && !item.isRead) {
-      setState(() => _items[index] = item.copyWith(readAt: DateTime.now()));
-    }
+    final route = PushNotificationService.routeForNotification(
+      deepLink: item.deepLink,
+      category: item.category,
+    );
 
     try {
-      final markRead =
-          widget.markRead ?? NotificationInboxService.instance.markRead;
-      final result = await markRead(item.id);
-      if (!mounted) return;
-
-      if (result == null && index >= 0) {
-        setState(() => _items[index] = previous);
+      if (item.isRead) {
+        _navigate(route);
+        return;
       }
 
-      final route = PushNotificationService.routeForNotification(
-        deepLink: item.deepLink,
-        category: item.category,
-      );
-      if (route == null || route == '/notifications') return;
-      if (ModalRoute.of(context)?.settings.name == route) return;
+      final index = _items.indexWhere((row) => row.id == item.id);
+      final previous = index >= 0 ? _items[index] : item;
+      final previousUnread = _unreadCount;
+      if (index >= 0) {
+        setState(() {
+          _items[index] = item.copyWith(readAt: DateTime.now());
+          if (_unreadCount > 0) _unreadCount--;
+        });
+      }
 
-      await Navigator.pushNamed(context, route);
+      final markRead =
+          widget.markRead ?? NotificationInboxService.instance.markRead;
+      final pending = markRead(item.id);
+      _navigate(route);
+
+      final result = await pending;
+      if (!mounted) return;
+
+      setState(() {
+        if (result == null) {
+          if (index >= 0) _items[index] = previous;
+          _unreadCount = previousUnread;
+        } else {
+          _unreadCount = result;
+        }
+      });
     } finally {
       _openingIds.remove(item.id);
     }

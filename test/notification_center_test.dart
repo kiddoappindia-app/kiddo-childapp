@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kiddo_child/app/app_routes.dart';
@@ -167,5 +169,68 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('journey'), findsOneWidget);
+  });
+
+  testWidgets('mark all read is enabled when unread rows are outside the page', (
+    tester,
+  ) async {
+    final readItem = AppNotification(
+      id: 'n1',
+      category: 'task_new',
+      title: 'Old quest',
+      readAt: DateTime.utc(2026, 11, 14),
+      createdAt: DateTime.utc(2026, 11, 14),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NotificationCenterScreen(
+          loader: () async =>
+              NotificationPage(items: [readItem], unreadCount: 1),
+          markAllRead: () async => 0,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final button = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Mark all read'),
+    );
+    expect(button.onPressed, isNotNull);
+  });
+
+  testWidgets('tapping a row navigates before mark-read completes', (
+    tester,
+  ) async {
+    final completer = Completer<int?>();
+    final item = AppNotification(
+      id: 'n1',
+      category: 'task_new',
+      title: 'New quest',
+      data: const {'deep_link': 'kiddo://task-journey'},
+      createdAt: DateTime.utc(2026, 11, 14),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NotificationCenterScreen(
+          loader: () async =>
+              NotificationPage(items: [item], unreadCount: 1),
+          markRead: (_) => completer.future,
+        ),
+        routes: {
+          '/task-journey': (_) => const Scaffold(body: Text('journey')),
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New quest'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('journey'), findsOneWidget);
+
+    completer.complete(0);
+    await tester.pumpAndSettle();
   });
 }
