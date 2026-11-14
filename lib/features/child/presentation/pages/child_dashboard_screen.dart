@@ -1,4 +1,5 @@
-﻿import 'dart:convert';
+﻿import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -23,6 +24,7 @@ import 'package:kiddo_shared/models/reward.dart';
 import 'package:kiddo_shared/models/task.dart';
 import 'package:kiddo_shared/models/user.dart' as app_model;
 import 'package:kiddo_shared/services/reward_service.dart';
+import 'package:kiddo_shared/services/notification_inbox_service.dart';
 import 'package:kiddo_shared/services/task_service.dart';
 import 'package:kiddo_shared/services/voice_service.dart';
 import 'package:kiddo_shared/theme/kid_design_tokens.dart';
@@ -40,7 +42,8 @@ class ChildDashboardScreen extends StatefulWidget {
   State<ChildDashboardScreen> createState() => _ChildDashboardScreenState();
 }
 
-class _ChildDashboardScreenState extends State<ChildDashboardScreen> {
+class _ChildDashboardScreenState extends State<ChildDashboardScreen>
+    with WidgetsBindingObserver {
   static const int _navIndexBoard = 0;
   static const int _doneLanePreviewLimit = 10;
 
@@ -55,6 +58,7 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadData();
     VoiceService.speak(KidStrings.dashboardSubtitle).ignore();
     // Deferred: GamificationProvider.initialize() notifies its listeners
@@ -62,6 +66,19 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _initGamification();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(NotificationInboxService.instance.refreshUnreadCount());
+    }
   }
 
   void _initGamification() {
@@ -87,7 +104,10 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen> {
       if (!mounted) return;
       setState(() => _error = error.toString());
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+        unawaited(NotificationInboxService.instance.refreshUnreadCount());
+      }
     }
   }
 
@@ -628,16 +648,23 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen> {
           ),
         ),
         const SizedBox(width: KidTokens.space2),
-        IconButton(
-          onPressed: () =>
-              Navigator.pushNamed(context, AppRoutes.notifications),
-          tooltip: QuestBoardCopy.notifications,
-          icon: const Icon(Icons.notifications_none_rounded),
-          style: IconButton.styleFrom(
-            backgroundColor: KidTokens.card,
-            foregroundColor: KidTokens.midnight,
-            side: const BorderSide(color: KidTokens.border),
-            minimumSize: const Size(44, 44),
+        ValueListenableBuilder<int>(
+          valueListenable: NotificationInboxService.instance.unreadCount,
+          builder: (context, count, _) => IconButton(
+            onPressed: () =>
+                Navigator.pushNamed(context, AppRoutes.notifications),
+            tooltip: QuestBoardCopy.notifications,
+            icon: Badge(
+              isLabelVisible: count > 0,
+              label: Text(count > 99 ? '99+' : '$count'),
+              child: const Icon(Icons.notifications_none_rounded),
+            ),
+            style: IconButton.styleFrom(
+              backgroundColor: KidTokens.card,
+              foregroundColor: KidTokens.midnight,
+              side: const BorderSide(color: KidTokens.border),
+              minimumSize: const Size(44, 44),
+            ),
           ),
         ),
       ],

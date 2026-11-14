@@ -11,6 +11,7 @@ import 'package:kiddo_shared/services/socket_manager.dart';
 import 'package:kiddo_shared/services/offline_queue_manager.dart';
 import 'package:kiddo_shared/services/sync_manager.dart';
 import 'package:kiddo_shared/services/push_notification_service.dart';
+import 'package:kiddo_shared/services/notification_inbox_service.dart';
 import 'package:kiddo_shared/services/session_manager.dart';
 import 'package:kiddo_shared/services/device_presence_service.dart';
 import 'package:kiddo_shared/services/background_sync_service.dart';
@@ -137,6 +138,8 @@ class _SessionScopedResetState extends State<_SessionScopedReset> {
 
     AvatarRepository.clearCache();
     unawaited(context.read<LocalCache>().clear());
+
+    NotificationInboxService.instance.reset();
 
     final push = context.read<PushNotificationService>();
     unawaited(push.resetSessionState());

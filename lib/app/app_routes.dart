@@ -30,6 +30,7 @@ import 'package:kiddo_child/features/gamification/presentation/pages/missions_sc
 import 'package:kiddo_child/features/leaderboard/presentation/pages/family_leaderboard_screen.dart';
 import 'package:kiddo_child/features/settings/presentation/pages/settings_screen.dart';
 import 'package:kiddo_child/features/notifications/presentation/pages/notification_preferences_screen.dart';
+import 'package:kiddo_child/features/notifications/presentation/pages/notification_center_screen.dart';
 import 'package:kiddo_child/features/tasks/presentation/pages/task_journey_screen.dart';
 import 'package:kiddo_child/features/store/presentation/pages/child_store_screen.dart';
 import 'package:kiddo_child/features/school/presentation/pages/school_tab_screen.dart';
@@ -76,6 +77,7 @@ class AppRoutes {
   static const String leaderboard = '/leaderboard';
   static const String settings = '/settings';
   static const String notifications = '/notifications';
+  static const String notificationPreferences = '/notification-preferences';
   static const String taskJourney = '/task-journey';
   static const String storeV2 = '/store-v2';
   static const String achievementsV2 = '/achievements-v2';
@@ -117,7 +119,9 @@ class AppRoutes {
     missions: (context) => const MissionsScreen(),
     leaderboard: (context) => const FamilyLeaderboardScreen(),
     settings: (context) => const SettingsScreen(),
-    notifications: (context) => const NotificationPreferencesScreen(),
+    notifications: (context) => const NotificationCenterScreen(),
+    notificationPreferences: (context) =>
+        const NotificationPreferencesScreen(),
     taskJourney: (context) => const TaskJourneyScreen(),
     storeV2: (context) => const ChildStoreScreen(),
     shop: (context) => const ChildStoreScreen(),
