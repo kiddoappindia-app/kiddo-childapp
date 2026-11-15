@@ -1,8 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import 'package:provider/provider.dart';
-import 'package:kiddo_shared/theme/tokens.generated.dart';
-import 'package:kiddo_child/features/auth/presentation/controllers/auth_provider.dart';
 import 'package:kiddo_child/features/auth/presentation/pages/login_screen.dart';
 import 'package:kiddo_child/features/auth/presentation/pages/register_screen.dart';
 import 'package:kiddo_child/features/child/presentation/pages/child_dashboard_screen.dart';
@@ -41,6 +37,7 @@ import 'package:kiddo_child/features/virtual_home/presentation/pages/virtual_hom
 import 'package:kiddo_child/features/world_map/presentation/pages/world_map_screen.dart';
 import 'package:kiddo_child/features/daily_journey/presentation/pages/daily_journey_screen.dart';
 import 'package:kiddo_child/features/events/presentation/pages/event_participation_screen.dart';
+import 'package:kiddo_child/features/splash/presentation/pages/splash_screen.dart';
 
 class AppRoutes {
   AppRoutes._();
@@ -89,7 +86,7 @@ class AppRoutes {
   static const String eventParticipation = '/event-participation';
 
   static Map<String, WidgetBuilder> get routes => {
-    splash: (context) => const _SplashScreen(),
+    splash: (context) => const SplashScreen(),
     login: (context) => const LoginScreen(),
     register: (context) => const RegisterScreen(),
     childDashboard: (context) => const ChildDashboardScreen(),
@@ -136,137 +133,3 @@ class AppRoutes {
   };
 }
 
-class _SplashScreen extends StatefulWidget {
-  const _SplashScreen();
-
-  @override
-  State<_SplashScreen> createState() => _SplashScreenState();
-}
-
-class _SplashScreenState extends State<_SplashScreen> {
-  @override
-  void initState() {
-    super.initState();
-    _navigateToLogin();
-  }
-
-  Future<void> _navigateToLogin() async {
-    await Future.delayed(const Duration(seconds: 2));
-    if (!mounted) return;
-
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-
-    // Watchdog: never hang on the splash. Wait up to 5s for session restore,
-    // then continue with whatever auth state we have.
-    final deadline = DateTime.now().add(const Duration(seconds: 5));
-    while (authProvider.loading && DateTime.now().isBefore(deadline)) {
-      await Future.delayed(const Duration(milliseconds: 150));
-      if (!mounted) return;
-    }
-
-    _navigate(authProvider);
-  }
-
-  void _navigate(AuthProvider authProvider) {
-    if (!mounted) return;
-    if (authProvider.isLoggedIn) {
-      Navigator.pushReplacementNamed(context, AppRoutes.childDashboard);
-    } else {
-      Navigator.pushReplacementNamed(context, AppRoutes.login);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: KidTokens.cloud,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                // Soft radial glow that fades in behind the mark.
-                Container(
-                      width: 230,
-                      height: 230,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            KidTokens.marigold.withValues(alpha: 0.28),
-                            KidTokens.marigold.withValues(alpha: 0.0),
-                          ],
-                        ),
-                      ),
-                    )
-                    .animate()
-                    .fadeIn(duration: 650.ms, delay: 120.ms)
-                    .scale(
-                      begin: const Offset(0.6, 0.6),
-                      end: const Offset(1, 1),
-                      duration: 900.ms,
-                      curve: Curves.easeOutCubic,
-                    ),
-                // Brand mark reveal: scale + fade followed by a light sweep.
-                ClipRRect(
-                      borderRadius: BorderRadius.circular(KidTokens.radius2xl),
-                      child: Image.asset(
-                        'assets/branding/app_icon.png',
-                        width: 150,
-                        height: 150,
-                        filterQuality: FilterQuality.high,
-                      ),
-                    )
-                    .animate()
-                    .fadeIn(duration: 450.ms)
-                    .scale(
-                      begin: const Offset(0.72, 0.72),
-                      end: const Offset(1, 1),
-                      duration: 850.ms,
-                      curve: Curves.easeOutBack,
-                    )
-                    .shimmer(
-                      duration: 1200.ms,
-                      delay: 650.ms,
-                      color: KidTokens.white.withValues(alpha: 0.75),
-                    ),
-              ],
-            ),
-            const SizedBox(height: KidTokens.space6),
-            const Text(
-                  'KidDo!',
-                  style: TextStyle(
-                    fontFamily: KidTokens.fontDisplay,
-                    fontSize: KidTokens.fontSize3xl,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing:
-                        KidTokens.fontSize3xl * KidTokens.trackingTight,
-                    color: KidTokens.midnight,
-                  ),
-                )
-                .animate()
-                .fadeIn(duration: 500.ms, delay: 450.ms)
-                .slideY(
-                  begin: 0.35,
-                  end: 0,
-                  duration: 600.ms,
-                  curve: Curves.easeOutCubic,
-                ),
-            const SizedBox(height: KidTokens.space2),
-            Text(
-              'Loading your adventure…',
-              style: TextStyle(
-                fontFamily: KidTokens.fontBody,
-                fontSize: KidTokens.fontSizeSm,
-                fontWeight: FontWeight.w600,
-                color: KidTokens.inkMuted,
-              ),
-            ).animate().fadeIn(duration: 500.ms, delay: 700.ms),
-          ],
-        ),
-      ),
-    );
-  }
-}
