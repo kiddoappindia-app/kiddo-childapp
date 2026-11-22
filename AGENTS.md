@@ -49,7 +49,7 @@ Rules:
 
 ## Release
 
-1. Bump `version:` in `pubspec.yaml` (currently `1.2.0+15`).
+1. Bump `version:` in `pubspec.yaml` (currently `1.2.1+16`).
 2. Run `flutter analyze`, `flutter test --no-pub`, `flutter build apk --release`.
 3. In `../kiddo-webapp`, run `npm run apps:sync`.
 4. Commit both repos, then push to `main` with:

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:kiddo_shared/theme/theme_manager.dart';
 import 'package:kiddo_shared/widgets/kiddo_glass_card.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:kiddo_shared/services/issue_service.dart';
 import 'package:kiddo_shared/services/logger.dart';
 
@@ -84,11 +85,19 @@ class _ReportIssueDialogState extends State<ReportIssueDialog>
         Logger.warning('Failed to get device info: $e');
       }
 
+      String appVersion = '';
+      try {
+        final info = await PackageInfo.fromPlatform();
+        appVersion = '${info.version}+${info.buildNumber}';
+      } catch (e) {
+        Logger.warning('Failed to read app version: $e');
+      }
+
       await IssueService.submit({
         'category': _selectedCategory,
         'description': description,
         'deviceInfo': deviceInfo,
-        'appVersion': '1.2.0',
+        'appVersion': appVersion,
       });
 
       if (!mounted) return;
@@ -314,7 +323,7 @@ class _ReportIssueDialogState extends State<ReportIssueDialog>
                 const SizedBox(height: 12),
                 Center(
                   child: Text(
-                    'Ã°Å¸â€œÂ± Tip: You can also shake your phone to report!',
+                    '📱 Tip: You can also shake your phone to report!',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.35),
                       fontSize: 11,

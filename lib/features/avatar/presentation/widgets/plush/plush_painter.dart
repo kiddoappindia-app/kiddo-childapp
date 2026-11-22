@@ -109,23 +109,23 @@ class PlushPainter extends CustomPainter {
 
   Path _torsoPath() => _cached('torso', () {
     final p = Path();
-    p.moveTo(84, 136);
-    p.cubicTo(86, 126, 102, 122, 120, 122);
-    p.cubicTo(138, 122, 154, 126, 156, 136);
-    p.cubicTo(158, 160, 156, 184, 160, 208);
-    p.quadraticBezierTo(120, 219, 80, 208);
-    p.cubicTo(84, 184, 82, 160, 84, 136);
+    p.moveTo(90, 140);
+    p.cubicTo(91, 130, 104, 125, 120, 125);
+    p.cubicTo(136, 125, 149, 130, 150, 140);
+    p.cubicTo(152, 162, 148, 182, 154, 208);
+    p.quadraticBezierTo(120, 222, 86, 208);
+    p.cubicTo(92, 182, 88, 162, 90, 140);
     p.close();
     return p;
   });
 
   Path _headPath() => _cached('head', () {
     final p = Path();
-    p.moveTo(70, 66);
-    p.cubicTo(70, 36, 92, 24, 120, 24);
-    p.cubicTo(148, 24, 170, 36, 170, 66);
-    p.cubicTo(170, 98, 150, 122, 120, 122);
-    p.cubicTo(90, 122, 70, 98, 70, 66);
+    p.moveTo(64, 66);
+    p.cubicTo(64, 34, 86, 15, 120, 15);
+    p.cubicTo(154, 15, 176, 34, 176, 66);
+    p.cubicTo(176, 100, 154, 126, 120, 126);
+    p.cubicTo(86, 126, 64, 100, 64, 66);
     p.close();
     return p;
   });
@@ -134,18 +134,43 @@ class PlushPainter extends CustomPainter {
     final path = _torsoPath();
     canvas.drawPath(path, _fill(_fabric));
     canvas.drawPath(path, _line(_fabricEdge, 1.6));
+    final sideShadow = _fabricEdge.withValues(alpha: 0.20);
+    canvas.drawPath(
+      Path()
+        ..moveTo(90, 140)
+        ..cubicTo(93, 170, 88, 196, 86, 208)
+        ..quadraticBezierTo(94, 211, 98, 209)
+        ..cubicTo(98, 190, 101, 160, 101, 140)
+        ..close(),
+      _fill(sideShadow),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(150, 140)
+        ..cubicTo(147, 170, 152, 196, 154, 208)
+        ..quadraticBezierTo(146, 211, 142, 209)
+        ..cubicTo(142, 190, 139, 160, 139, 140)
+        ..close(),
+      _fill(sideShadow),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(104, 126)
+        ..quadraticBezierTo(120, 139, 136, 126),
+      _line(_fabricEdge.withValues(alpha: 0.55), 1.6),
+    );
     _dashLine(
       canvas,
-      const Offset(87, 150),
-      const Offset(85, 200),
+      const Offset(92, 150),
+      const Offset(88, 200),
       _fabricEdge.withValues(alpha: 0.32),
       dash: 5,
       gap: 5,
     );
     _dashLine(
       canvas,
-      const Offset(153, 150),
-      const Offset(155, 200),
+      const Offset(148, 150),
+      const Offset(152, 200),
       _fabricEdge.withValues(alpha: 0.32),
       dash: 5,
       gap: 5,
@@ -155,11 +180,15 @@ class PlushPainter extends CustomPainter {
 
   void _drawNeck(Canvas canvas) {
     final r = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(109, 106, 22, 24),
+      const Rect.fromLTWH(110, 108, 20, 26),
       const Radius.circular(8),
     );
     canvas.drawRRect(r, _fill(PlushPalette.shade(_skin)));
     canvas.drawRRect(r, _line(_skinEdge, 1.1));
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(120, 124), width: 28, height: 10),
+      _fill(_skinEdge.withValues(alpha: 0.18)),
+    );
   }
 
   void _drawLegs(Canvas canvas) {
@@ -280,40 +309,60 @@ class PlushPainter extends CustomPainter {
     final points = _armPoints();
     final long = _hasLongSleeves;
     for (var i = 0; i < 2; i++) {
-      final shoulder = points[i * 2];
-      final wrist = points[i * 2 + 1];
-      final dir = wrist - shoulder;
-      final len = dir.distance;
-      final sleeve = long ? len - 10 : math.min(34.0, len * 0.55);
-      final end = shoulder + dir / len * sleeve;
+      final shoulder = points[i * 3];
+      final elbow = points[i * 3 + 1];
+      final wrist = points[i * 3 + 2];
       final sleeveWidth = look.top == PlushTopStyle.festivalDress ? 27.0 : 24.0;
       _capsule(
         canvas,
         shoulder,
-        end,
+        elbow,
         sleeveWidth,
         _fabric,
         edge: _fabricEdge,
         cacheKey: 'sleeve$i${long ? 'L' : 'S'}',
       );
-      final perp = Offset(-dir.dy, dir.dx) / len * 10;
-      _dashLine(
-        canvas,
-        end - perp,
-        end + perp,
-        _fabricEdge.withValues(alpha: 0.45),
-        dash: 3,
-        gap: 3,
-      );
-      if (!long) {
+      if (long) {
         _capsule(
           canvas,
-          end,
+          elbow,
+          wrist,
+          22,
+          _fabric,
+          edge: _fabricEdge,
+          cacheKey: 'sleeveLower$i',
+        );
+        final dir = wrist - elbow;
+        final len = dir.distance;
+        final perp = Offset(-dir.dy, dir.dx) / len * 9;
+        _dashLine(
+          canvas,
+          wrist - perp,
+          wrist + perp,
+          _fabricEdge.withValues(alpha: 0.45),
+          dash: 3,
+          gap: 3,
+        );
+      } else {
+        _capsule(
+          canvas,
+          elbow,
           wrist,
           20,
           _skin,
           edge: _skinEdge,
           cacheKey: 'forearm$i',
+        );
+        final dir = wrist - elbow;
+        final len = dir.distance;
+        final perp = Offset(-dir.dy, dir.dx) / len * 8;
+        _dashLine(
+          canvas,
+          elbow - perp,
+          elbow + perp,
+          _fabricEdge.withValues(alpha: 0.45),
+          dash: 3,
+          gap: 3,
         );
       }
       _hand(canvas, wrist);
@@ -321,12 +370,19 @@ class PlushPainter extends CustomPainter {
   }
 
   void _hand(Canvas canvas, Offset wrist) {
-    canvas.drawCircle(wrist, 11, _fill(_skin));
-    canvas.drawCircle(wrist, 11, _line(_skinEdge, 1.2));
+    final thumbSide = wrist.dx < 120 ? 1.0 : -1.0;
+    canvas.drawCircle(wrist, 11.5, _fill(_skin));
+    canvas.drawCircle(wrist, 11.5, _line(_skinEdge, 1.2));
+    canvas.drawCircle(wrist + Offset(thumbSide * 8, -3), 4.4, _fill(_skin));
     canvas.drawCircle(
-      wrist + const Offset(3.5, -3.5),
-      1.4,
-      _fill(_skinEdge.withValues(alpha: 0.5)),
+      wrist + Offset(thumbSide * 8, -3),
+      4.4,
+      _line(_skinEdge.withValues(alpha: 0.7), 0.9),
+    );
+    canvas.drawLine(
+      wrist + const Offset(-4, 4),
+      wrist + const Offset(4, 4),
+      _line(_skinEdge.withValues(alpha: 0.35), 1.0),
     );
   }
 
@@ -346,20 +402,55 @@ class PlushPainter extends CustomPainter {
   }
 
   List<Offset> _armPoints() {
-    const shoulderL = Offset(84, 142);
-    const shoulderR = Offset(156, 142);
+    const shoulderL = Offset(90, 140);
+    const shoulderR = Offset(150, 140);
     switch (pose) {
       case PlushPose.wave:
-        return const [shoulderL, Offset(68, 194), shoulderR, Offset(198, 88)];
+        return const [
+          shoulderL,
+          Offset(70, 172),
+          Offset(84, 202),
+          shoulderR,
+          Offset(180, 128),
+          Offset(198, 92),
+        ];
       case PlushPose.celebrate:
-        return const [shoulderL, Offset(42, 94), shoulderR, Offset(198, 94)];
+        return const [
+          shoulderL,
+          Offset(64, 118),
+          Offset(44, 92),
+          shoulderR,
+          Offset(176, 118),
+          Offset(196, 92),
+        ];
       case PlushPose.think:
-        return const [shoulderL, Offset(68, 194), shoulderR, Offset(148, 106)];
+        return const [
+          shoulderL,
+          Offset(70, 172),
+          Offset(84, 202),
+          shoulderR,
+          Offset(168, 158),
+          Offset(146, 106),
+        ];
       case PlushPose.listen:
-        return const [shoulderL, Offset(68, 194), shoulderR, Offset(166, 112)];
+        return const [
+          shoulderL,
+          Offset(70, 172),
+          Offset(84, 202),
+          shoulderR,
+          Offset(168, 156),
+          Offset(166, 112),
+        ];
       case PlushPose.sleep:
       case PlushPose.idle:
-        return const [shoulderL, Offset(68, 196), shoulderR, Offset(172, 196)];
+        return const [
+          shoulderL,
+          Offset(76, 174),
+          Offset(86, 204),
+          shoulderR,
+          Offset(164, 174),
+          Offset(154, 204),
+        ];
     }
   }
 
@@ -372,6 +463,8 @@ class PlushPainter extends CustomPainter {
         ? -0.06
         : pose == PlushPose.sleep
         ? 0.08
+        : pose == PlushPose.idle
+        ? -0.022
         : 0.0;
     canvas.save();
     if (tilt != 0) {
@@ -379,10 +472,10 @@ class PlushPainter extends CustomPainter {
       canvas.rotate(tilt);
       canvas.translate(-120, -126);
     }
-    canvas.drawCircle(const Offset(70, 82), 10, _fill(_skin));
-    canvas.drawCircle(const Offset(170, 82), 10, _fill(_skin));
-    canvas.drawCircle(const Offset(70, 82), 10, _line(_skinEdge, 1.2));
-    canvas.drawCircle(const Offset(170, 82), 10, _line(_skinEdge, 1.2));
+    canvas.drawCircle(const Offset(64, 84), 10, _fill(_skin));
+    canvas.drawCircle(const Offset(176, 84), 10, _fill(_skin));
+    canvas.drawCircle(const Offset(64, 84), 10, _line(_skinEdge, 1.2));
+    canvas.drawCircle(const Offset(176, 84), 10, _line(_skinEdge, 1.2));
     final head = _headPath();
     canvas.drawPath(head, _fill(_skin));
     canvas.drawPath(head, _line(_skinEdge, 1.6));
@@ -394,7 +487,7 @@ class PlushPainter extends CustomPainter {
   }
 
   void _drawFace(Canvas canvas) {
-    final eyeY = 80.0;
+    const eyeY = 80.0;
     final closed =
         blink > 0.65 ||
         expression == PlushExpression.sleepy ||
@@ -404,8 +497,8 @@ class PlushPainter extends CustomPainter {
         expression == PlushExpression.joy || look.eyes == PlushEyeStyle.squint;
     final wide = expression == PlushExpression.surprise;
 
-    _eye(canvas, Offset(100, eyeY), closed, happy, wide);
-    _eye(canvas, Offset(140, eyeY), closed, happy, wide);
+    _eye(canvas, const Offset(98, eyeY), closed, happy, wide);
+    _eye(canvas, const Offset(142, eyeY), closed, happy, wide);
 
     _brows(canvas);
     _nose(canvas);
@@ -414,19 +507,19 @@ class PlushPainter extends CustomPainter {
   }
 
   void _eye(Canvas canvas, Offset center, bool closed, bool happy, bool wide) {
-    final w = wide ? 15.0 : 13.0;
-    final h = wide ? 17.0 : 15.0;
+    final w = wide ? 20.0 : 18.0;
+    final h = wide ? 23.0 : 21.0;
     if (happy && !closed) {
       canvas.drawPath(
         Path()
-          ..moveTo(center.dx - w / 2, center.dy + 2)
+          ..moveTo(center.dx - w / 2, center.dy + 3)
           ..quadraticBezierTo(
             center.dx,
-            center.dy - 9,
+            center.dy - 10,
             center.dx + w / 2,
-            center.dy + 2,
+            center.dy + 3,
           ),
-        _line(_hairEdge, 2.6),
+        _line(_hairEdge, 2.8),
       );
       return;
     }
@@ -436,61 +529,79 @@ class PlushPainter extends CustomPainter {
           ..moveTo(center.dx - w / 2, center.dy)
           ..quadraticBezierTo(
             center.dx,
-            center.dy + 4,
+            center.dy + 5,
             center.dx + w / 2,
             center.dy,
           ),
-        _line(_hairEdge, 2.4),
+        _line(_hairEdge, 2.6),
       );
       return;
     }
-    if (look.eyes == PlushEyeStyle.star) {
-      canvas.drawPath(_star(center, 9), _fill(look.eyeColor));
-      canvas.drawPath(_star(center, 9), _line(_hairEdge, 1.1));
-      return;
-    }
+
     final rect = Rect.fromCenter(center: center, width: w, height: h);
-    if (look.eyes == PlushEyeStyle.sleepy) {
-      canvas.drawArc(
-        rect,
-        math.pi,
-        math.pi,
-        true,
-        _fill(look.eyeColor.withValues(alpha: 0.9)),
-      );
-      canvas.drawLine(
-        Offset(center.dx - w / 2, center.dy),
-        Offset(center.dx + w / 2, center.dy),
-        _line(_hairEdge, 2.2),
-      );
-      return;
-    }
-    canvas.drawOval(rect, _fill(look.eyeColor));
-    canvas.drawOval(rect, _line(_hairEdge, 1.2));
-    if (look.eyes == PlushEyeStyle.cool) {
-      canvas.drawLine(
-        Offset(center.dx - w / 2, center.dy - 2),
-        Offset(center.dx + w / 2, center.dy - 2),
-        _line(_hairEdge, 2.4),
-      );
-    }
     final gx = gaze.dx.clamp(-3.0, 3.0).toDouble();
     final gy = gaze.dy.clamp(-2.5, 2.5).toDouble();
-    canvas.drawCircle(
-      center + Offset(gx, gy),
-      4.2,
-      _fill(KidTokens.midnight.withValues(alpha: 0.55)),
-    );
-    canvas.drawCircle(
-      center + Offset(3 + gx * 0.5, -4 + gy * 0.5),
-      2.1,
-      _fill(KidTokens.white.withValues(alpha: 0.9)),
-    );
-    if (look.eyes == PlushEyeStyle.sparkle) {
+    final irisCenter = center + Offset(gx, gy + 1);
+    final irisR = w * 0.34;
+
+    if (look.eyes == PlushEyeStyle.star) {
+      canvas.drawOval(rect, _fill(KidTokens.white));
+      canvas.drawPath(_star(irisCenter, 8), _fill(look.eyeColor));
+      canvas.drawPath(_star(irisCenter, 8), _line(_hairEdge, 1.0));
+    } else {
+      // Sclera, then iris, pupil and two catchlights make the eye feel alive.
+      canvas.drawOval(rect, _fill(KidTokens.white));
+      canvas.drawOval(rect, _line(_hairEdge.withValues(alpha: 0.32), 0.9));
+      canvas.drawCircle(irisCenter, irisR, _fill(look.eyeColor));
       canvas.drawCircle(
-        center + const Offset(-3.5, 4),
-        1.3,
-        _fill(KidTokens.white.withValues(alpha: 0.7)),
+        irisCenter,
+        irisR * 0.52,
+        _fill(KidTokens.midnight.withValues(alpha: 0.88)),
+      );
+      canvas.drawCircle(
+        irisCenter + Offset(-irisR * 0.34, -irisR * 0.42),
+        irisR * 0.3,
+        _fill(KidTokens.white),
+      );
+      canvas.drawCircle(
+        irisCenter + Offset(irisR * 0.34, irisR * 0.28),
+        irisR * 0.14,
+        _fill(KidTokens.white.withValues(alpha: 0.85)),
+      );
+      if (look.eyes == PlushEyeStyle.sleepy) {
+        // A heavy lid across the top sells the sleepy expression.
+        canvas.drawRect(
+          Rect.fromLTRB(rect.left - 1, rect.top - 1, rect.right + 1, center.dy),
+          _fill(_skin),
+        );
+        canvas.drawLine(
+          Offset(rect.left, center.dy),
+          Offset(rect.right, center.dy),
+          _line(_hairEdge, 2.2),
+        );
+      }
+    }
+
+    // Upper lash and a soft lower lid.
+    canvas.drawArc(
+      rect.inflate(0.6),
+      math.pi * 1.02,
+      math.pi * 0.96,
+      false,
+      _line(_hairEdge, look.eyes == PlushEyeStyle.cool ? 3.0 : 2.4),
+    );
+    canvas.drawArc(
+      rect.deflate(1.2),
+      math.pi * 0.12,
+      math.pi * 0.7,
+      false,
+      _line(_hairEdge.withValues(alpha: 0.35), 1.1),
+    );
+    if (look.eyes == PlushEyeStyle.cool) {
+      canvas.drawLine(
+        Offset(rect.left, rect.top + 3),
+        Offset(rect.right, rect.top + 3),
+        _line(_hairEdge, 2.6),
       );
     }
   }
@@ -516,9 +627,9 @@ class PlushPainter extends CustomPainter {
         : style == PlushBrowStyle.sad
         ? -0.20
         : 0.0;
-    final y = style == PlushBrowStyle.surprised ? 62.0 : 68.0;
+    final y = style == PlushBrowStyle.surprised ? 54.0 : 61.0;
     for (final side in [-1, 1]) {
-      final x = 120 + side * 20.0;
+      final x = 120 + side * 22.0;
       canvas.save();
       canvas.translate(x, y);
       canvas.rotate(-tilt * side);
@@ -528,13 +639,13 @@ class PlushPainter extends CustomPainter {
               style == PlushBrowStyle.straight
           ? 0.0
           : style == PlushBrowStyle.surprised
-          ? -6.0
-          : -3.5;
+          ? -5.0
+          : -4.5;
       canvas.drawPath(
         Path()
-          ..moveTo(-9, 0)
-          ..quadraticBezierTo(0, arch, 9, 0),
-        _line(_hairEdge, 2.4),
+          ..moveTo(-8.5, 0)
+          ..quadraticBezierTo(0, arch, 8.5, 0),
+        _line(_hairEdge.withValues(alpha: 0.78), 2.0),
       );
       canvas.restore();
     }
@@ -605,20 +716,49 @@ class PlushPainter extends CustomPainter {
       case PlushMouthStyle.bigSmile:
       case PlushMouthStyle.openLaugh:
         final big = look.mouth == PlushMouthStyle.openLaugh;
-        final rect = Rect.fromCenter(
-          center: const Offset(120, 102),
-          width: big ? 26 : 22,
-          height: big ? 18 : 12,
+        final w = big ? 30.0 : 25.0;
+        final h = big ? 17.0 : 13.0;
+        const top = 102.0;
+        final smile = Path()
+          ..moveTo(120 - w / 2, top)
+          ..quadraticBezierTo(120, top - 2, 120 + w / 2, top)
+          ..quadraticBezierTo(120, top + h, 120 - w / 2, top)
+          ..close();
+        canvas.drawPath(smile, _fill(const Color(0xFF7D3C3C)));
+        canvas.drawPath(smile, _line(_hairEdge, 1.2));
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(120, top + h * 0.6),
+            width: w * 0.45,
+            height: h * 0.42,
+          ),
+          _fill(const Color(0xFFE88A8A)),
         );
-        canvas.drawArc(rect, 0, math.pi, true, _fill(const Color(0xFF8A4444)));
-        canvas.drawArc(rect, 0, math.pi, true, _line(_hairEdge, 1.2));
+        canvas.drawArc(
+          Rect.fromCenter(
+            center: const Offset(120, 103),
+            width: w * 0.82,
+            height: h * 0.9,
+          ),
+          0.2,
+          math.pi - 0.4,
+          false,
+          _line(const Color(0xFFB56A6A).withValues(alpha: 0.55), 1.2),
+        );
       case PlushMouthStyle.smallSmile:
         canvas.drawPath(
           Path()
-            ..moveTo(112, 104)
-            ..quadraticBezierTo(120, 110, 128, 104),
+            ..moveTo(110, 104)
+            ..quadraticBezierTo(120, 112, 130, 104),
           _line(_hairEdge, 2.2),
         );
+        for (final x in [109.0, 131.0]) {
+          canvas.drawCircle(
+            Offset(x, 103),
+            1.3,
+            _fill(_hairEdge.withValues(alpha: 0.45)),
+          );
+        }
       case PlushMouthStyle.surprise:
         final rect = Rect.fromCenter(
           center: const Offset(120, 106),
@@ -649,10 +789,14 @@ class PlushPainter extends CustomPainter {
   }
 
   void _cheeks(Canvas canvas) {
-    for (final x in [86.0, 154.0]) {
+    for (final x in [84.0, 156.0]) {
       canvas.drawOval(
-        Rect.fromCenter(center: Offset(x, 96), width: 16, height: 9),
-        _fill(KidTokens.coral.withValues(alpha: 0.28)),
+        Rect.fromCenter(center: Offset(x, 98), width: 24, height: 13),
+        _fill(KidTokens.coral.withValues(alpha: 0.13)),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(x, 98), width: 15, height: 8),
+        _fill(KidTokens.coral.withValues(alpha: 0.26)),
       );
     }
   }
@@ -744,11 +888,11 @@ class PlushPainter extends CustomPainter {
 
   void _drawHairFront(Canvas canvas) {
     final cap = Path()
-      ..moveTo(68, 74)
-      ..cubicTo(64, 30, 90, 16, 120, 16)
-      ..cubicTo(150, 16, 176, 30, 172, 74)
-      ..quadraticBezierTo(148, 60, 120, 60)
-      ..quadraticBezierTo(92, 60, 68, 74)
+      ..moveTo(62, 72)
+      ..cubicTo(60, 30, 86, 12, 120, 12)
+      ..cubicTo(154, 12, 180, 30, 178, 72)
+      ..quadraticBezierTo(150, 52, 120, 58)
+      ..quadraticBezierTo(90, 52, 62, 72)
       ..close();
 
     switch (look.hair) {
@@ -776,6 +920,11 @@ class PlushPainter extends CustomPainter {
             ..quadraticBezierTo(146, 34, 166, 52)
             ..close(),
           _fill(PlushPalette.shade(_hair)),
+        );
+        canvas.drawLine(
+          const Offset(120, 20),
+          const Offset(120, 58),
+          _line(_hairEdge.withValues(alpha: 0.55), 1.4),
         );
       case PlushHairStyle.curly:
         canvas.drawPath(cap, _fill(_hair));
@@ -908,6 +1057,25 @@ class PlushPainter extends CustomPainter {
             ..quadraticBezierTo(120, 78, 174, 62),
           _line(_hairEdge, 1.4),
         );
+    }
+
+    // A soft sheen and two strands keep the hair from reading as a flat mask.
+    final shine = Color.lerp(_hair, KidTokens.white, 0.24)!;
+    canvas.drawPath(
+      Path()
+        ..moveTo(80, 46)
+        ..quadraticBezierTo(120, 26, 160, 46)
+        ..quadraticBezierTo(122, 38, 80, 46)
+        ..close(),
+      _fill(shine.withValues(alpha: 0.42)),
+    );
+    for (final x in [88.0, 152.0]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, 40)
+          ..quadraticBezierTo(x + (x < 120 ? 5 : -5), 50, x, 58),
+        _line(shine.withValues(alpha: 0.32), 1.3),
+      );
     }
   }
 
@@ -1178,7 +1346,7 @@ class PlushPainter extends CustomPainter {
         : style == PlushGlassesStyle.star
         ? KidTokens.marigold
         : KidTokens.midnight;
-    for (final x in [100.0, 140.0]) {
+    for (final x in [98.0, 142.0]) {
       if (style == PlushGlassesStyle.round) {
         canvas.drawCircle(
           Offset(x, 80),
@@ -1363,7 +1531,7 @@ class PlushPainter extends CustomPainter {
           _line(PlushPalette.edge(metal), 1.4),
         );
       case PlushAccessoryStyle.smartWatch:
-        final wrist = _armPoints()[3];
+        final wrist = _armPoints()[5];
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromCenter(center: wrist, width: 18, height: 14),
@@ -1373,7 +1541,7 @@ class PlushPainter extends CustomPainter {
         );
         canvas.drawCircle(wrist, 2.4, _fill(KidTokens.sky100));
       case PlushAccessoryStyle.band:
-        final wrist = _armPoints()[1];
+        final wrist = _armPoints()[2];
         canvas.drawLine(
           Offset(wrist.dx - 9, wrist.dy - 2),
           Offset(wrist.dx + 9, wrist.dy - 2),
@@ -1442,7 +1610,7 @@ class PlushPainter extends CustomPainter {
   }
 
   void _handProp(Canvas canvas, void Function(Canvas) draw) {
-    final wrist = _armPoints()[3];
+    final wrist = _armPoints()[5];
     canvas.save();
     canvas.translate(wrist.dx, wrist.dy - 6);
     draw(canvas);
