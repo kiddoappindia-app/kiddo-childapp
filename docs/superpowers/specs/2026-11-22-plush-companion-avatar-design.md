@@ -2,7 +2,7 @@
 
 - Date: 2026-11-22
 - App: `kiddo-child-app`
-- Status: awaiting approval
+- Status: approved 2026-11-22 — implemented in child v1.2.0+14
 
 ## Intent
 
