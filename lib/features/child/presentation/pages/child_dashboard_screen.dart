@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import 'package:kiddo_child/app/app_routes.dart';
 import 'package:kiddo_child/core/audio/victory_sound.dart';
+import 'package:kiddo_child/features/avatar/presentation/widgets/avatar_moment.dart';
 import 'package:kiddo_child/core/utils/photo_proof_capture.dart';
 import 'package:kiddo_child/features/auth/presentation/controllers/auth_provider.dart';
 import 'package:kiddo_child/features/child/presentation/widgets/kid_floating_nav.dart';
@@ -184,8 +185,11 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
       await _loadData(silent: true);
       unawaited(VictorySound.play());
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(QuestBoardCopy.questSubmitted)),
+        await showAvatarMoment(
+          context,
+          kind: AvatarMomentKind.win,
+          title: 'Quest complete!',
+          message: 'Nice work. Your family will review it soon.',
         );
       }
     } catch (error) {
@@ -345,9 +349,8 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
     // The Active lane is today's board. Dated tasks from earlier days must not
     // linger there (recurring instances used to pile up forever); review and
     // done keep their history because those lanes are not a to-do list.
-    final activeTasks =
-        todayTasks.where((task) => task.isActive).toList()
-          ..sort(QuestTaskStyle.compareForBoard);
+    final activeTasks = todayTasks.where((task) => task.isActive).toList()
+      ..sort(QuestTaskStyle.compareForBoard);
     final reviewTasks =
         _tasks.where((task) => !task.isArchived && task.isReview).toList()
           ..sort(QuestTaskStyle.compareForBoard);
@@ -1289,7 +1292,7 @@ class _MomentumCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${QuestBoardCopy.level} $level Ã‚Â· $title',
+                      '${QuestBoardCopy.level} $level · $title',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(
@@ -1520,4 +1523,3 @@ class _ProofError extends StatelessWidget {
     );
   }
 }
-

@@ -10,9 +10,9 @@ import 'package:kiddo_child/core/ui/quest_atlas_ui.dart';
 import 'package:kiddo_shared/widgets/kiddo_background.dart';
 import 'package:kiddo_shared/widgets/kiddo_glass_card.dart';
 import 'package:kiddo_shared/services/logger.dart';
+import 'package:kiddo_child/features/avatar/presentation/widgets/avatar_moment.dart';
 import 'package:kiddo_child/features/rewards/presentation/controllers/wallet_provider.dart';
 import 'package:kiddo_child/features/auth/presentation/controllers/auth_provider.dart';
-import 'package:kiddo_shared/dialogs/kiddo_success_dialog.dart';
 import 'package:kiddo_shared/animations/reward_explosion.dart';
 import 'package:kiddo_shared/theme/tokens.generated.dart';
 
@@ -323,7 +323,11 @@ class _ChessScreenState extends State<ChessScreen> {
   }
 
   void _showVictoryDialog(int points, {required String result}) {
-    final isLoss = result == 'loss';
+    final kind = result == 'win'
+        ? AvatarMomentKind.win
+        : result == 'draw'
+        ? AvatarMomentKind.draw
+        : AvatarMomentKind.loss;
     final title = result == 'win'
         ? 'CHECKMATE!'
         : result == 'draw'
@@ -335,20 +339,18 @@ class _ChessScreenState extends State<ChessScreen> {
         ? 'Close battle. Both sides held the line.'
         : 'Play again to sharpen your pattern recognition.';
 
-    KidDoSuccessDialog.show(
-      context,
-      title: title,
-      message: message,
-      points: points,
-      isLoss: isLoss,
-      primaryActionLabel: 'HOME',
-      onPrimaryAction: () =>
-          Navigator.popUntil(context, (route) => route.isFirst),
-      secondaryActionLabel: 'PLAY AGAIN',
-      onSecondaryAction: () {
-        Navigator.pop(context);
-        _resetGame();
-      },
+    unawaited(
+      showAvatarMoment(
+        context,
+        kind: kind,
+        title: title,
+        message: message,
+        points: points,
+        primaryLabel: 'Home',
+        onPrimary: () => Navigator.popUntil(context, (route) => route.isFirst),
+        secondaryLabel: 'Play again',
+        onSecondary: _resetGame,
+      ),
     );
   }
 

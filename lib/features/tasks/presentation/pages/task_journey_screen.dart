@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:kiddo_child/core/utils/photo_proof_capture.dart';
+import 'package:kiddo_child/features/avatar/presentation/widgets/avatar_moment.dart';
 import 'package:kiddo_shared/models/task_v2.dart';
 import 'package:kiddo_shared/theme/tokens.generated.dart';
 import 'package:kiddo_shared/widgets/shadcn_card.dart';
@@ -530,15 +531,14 @@ class _TaskJourneyScreenState extends State<TaskJourneyScreen> {
         proofUrl: proofUrl,
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              task.needsApproval
-                  ? 'Quest submitted! Waiting for approval. Ã°Å¸Å½â€°'
-                  : '+${task.points} points! Ã°Å¸Å½â€°',
-            ),
-            backgroundColor: KidTokens.leaf700,
-          ),
+        await showAvatarMoment(
+          context,
+          kind: AvatarMomentKind.win,
+          title: 'Quest complete!',
+          message: task.needsApproval
+              ? 'Sent to your family for approval.'
+              : 'Points added to your adventure.',
+          points: task.needsApproval ? 0 : task.points,
         );
       }
     } catch (e) {
