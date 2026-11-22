@@ -449,8 +449,15 @@ class PlushPainter extends CustomPainter {
         _line(_hairEdge, 2.4),
       );
     }
+    final gx = gaze.dx.clamp(-3.0, 3.0).toDouble();
+    final gy = gaze.dy.clamp(-2.5, 2.5).toDouble();
     canvas.drawCircle(
-      center + const Offset(3, -4),
+      center + Offset(gx, gy),
+      4.2,
+      _fill(KidTokens.midnight.withValues(alpha: 0.55)),
+    );
+    canvas.drawCircle(
+      center + Offset(3 + gx * 0.5, -4 + gy * 0.5),
       2.1,
       _fill(KidTokens.white.withValues(alpha: 0.9)),
     );
