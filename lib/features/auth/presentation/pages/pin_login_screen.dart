@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:kiddo_shared/theme/tokens.generated.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
 import 'package:kiddo_child/features/auth/presentation/controllers/auth_provider.dart';
+import 'package:kiddo_child/features/auth/presentation/widgets/quest_auth_widgets.dart';
 import 'package:kiddo_shared/theme/app_spacing.dart';
 import 'package:kiddo_shared/theme/app_typography.dart';
+import 'package:kiddo_shared/theme/tokens.generated.dart';
 import 'package:kiddo_shared/widgets/kiddo_auth_background.dart';
-import 'package:kiddo_shared/widgets/shadcn_card.dart';
-import 'package:kiddo_shared/widgets/shadcn_button.dart';
 
 class PinLoginScreen extends StatefulWidget {
   const PinLoginScreen({super.key});
@@ -79,25 +79,18 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
   Widget build(BuildContext context) {
     return KiddoAuthBackground(
       palette: KiddoAuthPalette.child,
-      particleCount: 26,
+      particleCount: 30,
       child: Theme(
-        data: ThemeData(
-          useMaterial3: true,
-          scaffoldBackgroundColor: KidTokens.card.withValues(alpha: 0),
-          colorScheme: const ColorScheme.light(
-            primary: KidTokens.midnight,
-            secondary: KidTokens.marigold,
-            surface: KidTokens.card,
-          ),
-          appBarTheme: AppBarTheme(
-            backgroundColor: KidTokens.card.withValues(alpha: 0),
-            elevation: 0,
-            foregroundColor: KidTokens.midnight,
-          ),
-        ),
+        data: QuestAuthTheme.data(),
         child: Scaffold(
-          backgroundColor: KidTokens.card.withValues(alpha: 0),
+          backgroundColor: Colors.transparent,
           appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            foregroundColor: QuestAuthColors.ink,
+            systemOverlayStyle: SystemUiOverlayStyle.light,
             leading: IconButton(
               icon: const Icon(Icons.arrow_back_rounded),
               onPressed: () => Navigator.of(context).pop(),
@@ -115,133 +108,90 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // â”€â”€ Brand â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-                      Center(child: KiddoAuthLogo(size: 78))
-                          .animate()
-                          .fadeIn(duration: 600.ms)
-                          .scale(
-                            begin: const Offset(0.88, 0.88),
-                            end: const Offset(1, 1),
-                            curve: Curves.easeOutBack,
-                          ),
+                      _reveal(
+                        const Center(child: QuestAuthLogo(size: 82)),
+                        scale: true,
+                      ),
                       const SizedBox(height: AppSpacing.lg),
-
-                      // â”€â”€ Heading â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-                      Text(
-                            'Enter your PIN',
-                            textAlign: TextAlign.center,
-                            style: AppTypography.displayMedium,
-                          )
-                          .animate()
-                          .fadeIn(duration: 700.ms, delay: 180.ms)
-                          .slideY(begin: 0.2),
+                      _reveal(
+                        Text(
+                          'Enter your PIN',
+                          textAlign: TextAlign.center,
+                          style: AppTypography.displayMedium.copyWith(
+                            color: QuestAuthColors.ink,
+                            fontSize: 32,
+                            height: 1.08,
+                            letterSpacing: -0.6,
+                          ),
+                        ),
+                        delay: 120.ms,
+                      ),
                       const SizedBox(height: AppSpacing.sm),
-                      const Text(
-                            'Use your username or access code with your\n4 or 6 digit PIN.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 15,
-                              color: KidTokens.inkMuted,
-                              height: 1.45,
-                            ),
-                          )
-                          .animate()
-                          .fadeIn(duration: 700.ms, delay: 260.ms)
-                          .slideY(begin: 0.2),
-
+                      _reveal(
+                        const Text(
+                          'Use your username or access code with your\n4 or 6 digit PIN.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: KidTokens.fontBody,
+                            fontSize: 15,
+                            height: 1.45,
+                            color: QuestAuthColors.muted,
+                          ),
+                        ),
+                        delay: 180.ms,
+                      ),
                       const SizedBox(height: AppSpacing.xxl),
-
-                      // â”€â”€ Form card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-                      ShadcnCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _buildField(
-                                  controller: _identifierController,
-                                  hint: 'Username or access code',
-                                  icon: Icons.person_rounded,
-                                  centered: false,
-                                  onSubmitted: (_) =>
-                                      _loading ? null : _login(),
-                                ),
-                                const SizedBox(height: AppSpacing.md),
-                                _buildField(
-                                  controller: _pinController,
-                                  hint: 'â€¢â€¢â€¢â€¢',
-                                  icon: Icons.lock_rounded,
-                                  centered: true,
-                                  pin: true,
-                                  onSubmitted: (_) =>
-                                      _loading ? null : _login(),
-                                  suffixIcon: GestureDetector(
-                                    onTap: () => setState(
-                                      () => _obscurePin = !_obscurePin,
-                                    ),
-                                    child: Icon(
-                                      _obscurePin
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                      color: KidTokens.inkMuted,
-                                      size: 20,
-                                    ),
+                      _reveal(
+                        QuestAuthPanel(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              QuestAuthTextField(
+                                controller: _identifierController,
+                                hint: 'Username or access code',
+                                icon: Icons.person_rounded,
+                                textAlign: TextAlign.left,
+                                letterSpacing: 0.2,
+                                onSubmitted: (_) => _loading ? null : _login(),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              QuestAuthTextField(
+                                controller: _pinController,
+                                hint: '••••',
+                                icon: Icons.lock_rounded,
+                                keyboardType: TextInputType.number,
+                                letterSpacing: 6,
+                                obscureText: _obscurePin,
+                                onSubmitted: (_) => _loading ? null : _login(),
+                                suffixIcon: GestureDetector(
+                                  onTap: () => setState(
+                                    () => _obscurePin = !_obscurePin,
+                                  ),
+                                  child: Icon(
+                                    _obscurePin
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                    color: QuestAuthColors.muted,
+                                    size: 20,
                                   ),
                                 ),
-
-                                if (_error != null) ...[
-                                  const SizedBox(height: AppSpacing.lg),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: AppSpacing.md,
-                                      vertical: AppSpacing.sm,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: KidTokens.surfaceCoral,
-                                      borderRadius: BorderRadius.circular(
-                                        AppSpacing.radiusMd,
-                                      ),
-                                      border: Border.all(
-                                        color: KidTokens.coral700.withValues(
-                                          alpha: 0.35,
-                                        ),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.error_outline_rounded,
-                                          size: 18,
-                                          color: KidTokens.coral700,
-                                        ),
-                                        const SizedBox(width: AppSpacing.sm),
-                                        Expanded(
-                                          child: Text(
-                                            _error!,
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                              color: KidTokens.coral700,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-
-                                const SizedBox(height: AppSpacing.xxl),
-
-                                ShadcnButton(
-                                  text: 'Log In',
-                                  onPressed: _loading ? null : _login,
-                                  loading: _loading,
-                                ),
+                              ),
+                              if (_error != null) ...[
+                                const SizedBox(height: AppSpacing.lg),
+                                _errorBanner(_error!),
                               ],
-                            ),
-                          )
-                          .animate()
-                          .fadeIn(duration: 700.ms, delay: 340.ms)
-                          .slideY(begin: 0.12, curve: Curves.easeOutBack),
-
+                              const SizedBox(height: AppSpacing.xxl),
+                              QuestAuthPrimaryButton(
+                                text: 'Log In',
+                                icon: Icons.login_rounded,
+                                loading: _loading,
+                                onPressed: _loading ? null : _login,
+                              ),
+                            ],
+                          ),
+                        ),
+                        delay: 240.ms,
+                      ),
                       const SizedBox(height: AppSpacing.xxl),
                     ],
                   ),
@@ -254,57 +204,57 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
     );
   }
 
-  Widget _buildField({
-    required TextEditingController controller,
-    required String hint,
-    required IconData icon,
-    bool centered = false,
-    bool pin = false,
-    Widget? suffixIcon,
-    ValueChanged<String>? onSubmitted,
-  }) {
+  Widget _errorBanner(String message) {
     return Container(
-      decoration: BoxDecoration(
-        color: KidTokens.background,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-        border: Border.all(color: KidTokens.border),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
       ),
-      child: TextField(
-        controller: controller,
-        obscureText: pin ? _obscurePin : false,
-        keyboardType: pin ? TextInputType.number : TextInputType.text,
-        autocorrect: false,
-        textAlign: centered ? TextAlign.center : TextAlign.start,
-        maxLength: pin ? 6 : null,
-        style: pin
-            ? const TextStyle(
-                fontSize: 28,
-                letterSpacing: 14,
-                fontWeight: FontWeight.w800,
-                color: KidTokens.midnight,
-              )
-            : const TextStyle(fontSize: 15, color: KidTokens.midnight),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: TextStyle(
-            fontSize: pin ? 20 : 14,
-            letterSpacing: pin ? 8 : 0,
-            fontWeight: FontWeight.w400,
-            color: KidTokens.inkMuted,
+      decoration: BoxDecoration(
+        color: const Color(0x33EF6F6C),
+        borderRadius: BorderRadius.circular(KidTokens.radiusMd),
+        border: Border.all(color: const Color(0x66EF6F6C)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 18,
+            color: Color(0xFFFFB4B2),
           ),
-          counterText: '',
-          prefixIcon: Icon(icon, color: KidTokens.inkMuted, size: 20),
-          suffixIcon: suffixIcon,
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            borderSide: const BorderSide(color: KidTokens.midnight, width: 1.5),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                fontFamily: KidTokens.fontBody,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: QuestAuthColors.coralText,
+              ),
+            ),
           ),
-          contentPadding: const EdgeInsets.symmetric(vertical: 14),
-        ),
-        onSubmitted: onSubmitted,
+        ],
       ),
     );
+  }
+
+  Widget _reveal(
+    Widget child, {
+    Duration delay = Duration.zero,
+    bool scale = false,
+  }) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+    var animated = child.animate().fadeIn(duration: 650.ms, delay: delay);
+    if (scale) {
+      animated = animated.scale(
+        begin: const Offset(0.9, 0.9),
+        end: const Offset(1, 1),
+        curve: Curves.easeOutBack,
+      );
+    } else {
+      animated = animated.slideY(begin: 0.12, curve: Curves.easeOutCubic);
+    }
+    return animated;
   }
 }

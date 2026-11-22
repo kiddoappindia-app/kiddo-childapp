@@ -88,21 +88,40 @@ class _KiddoAuthBackgroundState extends State<KiddoAuthBackground>
 /// Brand mark used by the auth screens: the app icon in a soft white card so
 /// it reads as a logo on any background.
 class KiddoAuthLogo extends StatelessWidget {
-  const KiddoAuthLogo({super.key, this.size = 84, this.asset});
+  const KiddoAuthLogo({
+    super.key,
+    this.size = 84,
+    this.asset,
+    this.backgroundColor = Colors.white,
+    this.borderColor,
+    this.glowColor,
+    this.paddingFactor = 0.12,
+  });
 
   final double size;
   final String? asset;
+  final Color backgroundColor;
+  final Color? borderColor;
+  final Color? glowColor;
+  final double paddingFactor;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.12),
+      padding: EdgeInsets.all(size * paddingFactor),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(size * 0.3),
+        border: borderColor == null ? null : Border.all(color: borderColor!),
         boxShadow: [
+          if (glowColor != null)
+            BoxShadow(
+              color: glowColor!,
+              blurRadius: size * 0.45,
+              spreadRadius: size * 0.02,
+            ),
           BoxShadow(
             color: const Color(0xFF0F172A).withValues(alpha: 0.12),
             blurRadius: size * 0.35,
@@ -143,9 +162,9 @@ class _AuthPaletteColors {
         );
       case KiddoAuthPalette.child:
         return const _AuthPaletteColors(
-          background: [Color(0xFFFDFBF5), Color(0xFFE8F5F0), Color(0xFFFDF6EC)],
-          blobs: [Color(0xFF4FC3F7), Color(0xFFFFB74D), Color(0xFF81C784)],
-          particle: Color(0xFF2F6B8F),
+          background: [Color(0xFF050A24), Color(0xFF0A1442), Color(0xFF190B3A)],
+          blobs: [Color(0xFF22D3EE), Color(0xFF8B5CF6), Color(0xFFF59E0B)],
+          particle: Color(0xFFFDE68A),
         );
     }
   }

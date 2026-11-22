@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:kiddo_child/app/app_routes.dart';
+import 'package:kiddo_child/core/audio/victory_sound.dart';
 import 'package:kiddo_child/core/utils/photo_proof_capture.dart';
 import 'package:kiddo_child/features/auth/presentation/controllers/auth_provider.dart';
 import 'package:kiddo_child/features/child/presentation/widgets/kid_floating_nav.dart';
@@ -26,7 +27,6 @@ import 'package:kiddo_shared/models/user.dart' as app_model;
 import 'package:kiddo_shared/services/reward_service.dart';
 import 'package:kiddo_shared/services/notification_inbox_service.dart';
 import 'package:kiddo_shared/services/task_service.dart';
-import 'package:kiddo_shared/services/voice_service.dart';
 import 'package:kiddo_shared/theme/kid_design_tokens.dart';
 import 'package:kiddo_shared/theme/tokens.generated.dart';
 
@@ -60,7 +60,6 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadData();
-    VoiceService.speak(KidStrings.dashboardSubtitle).ignore();
     // Deferred: GamificationProvider.initialize() notifies its listeners
     // synchronously, which is illegal while this widget is still building.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -183,7 +182,7 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
     try {
       await TaskService.completeTask(task.id, proofUrl: proofUrl);
       await _loadData(silent: true);
-      VoiceService.cheerSuccess().ignore();
+      unawaited(VictorySound.play());
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text(QuestBoardCopy.questSubmitted)),
