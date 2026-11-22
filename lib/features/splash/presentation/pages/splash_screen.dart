@@ -4,9 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
+import 'package:kiddo_shared/services/notification_service.dart';
+import 'package:kiddo_shared/services/push_notification_service.dart';
 import 'package:kiddo_shared/theme/tokens.generated.dart';
 import 'package:kiddo_child/app/app_routes.dart';
 import 'package:kiddo_child/features/auth/presentation/controllers/auth_provider.dart';
+
+/// The intro video is 9:16 on taller phones. Matching the page to its warm
+/// off-white edge lets the video stay uncropped while still reading as a
+/// seamless full-screen splash.
+const Color _splashBackground = Color(0xFFFCFBF8);
 
 /// Full-screen animated brand splash.
 ///
@@ -31,12 +38,17 @@ class _SplashScreenState extends State<SplashScreen> {
   /// Never hold startup longer than this for session restore.
   static const Duration _authTimeout = Duration(seconds: 5);
 
+  /// First cold starts can be slow; give the native/Firebase boot a wide
+  /// window to reach the Flutter splash before we show the static fallback.
+  static const Duration _videoStartupTimeout = Duration(seconds: 25);
+
   /// Safety net in case playback stalls without reporting completion.
-  static const Duration _maxSplashDuration = Duration(seconds: 13);
+  static const Duration _maxSplashDuration = Duration(seconds: 40);
 
   VideoPlayerController? _video;
   Future<void>? _authReady;
   Timer? _fallbackTimer;
+  Timer? _videoStartupTimer;
   Timer? _maxDurationTimer;
   bool _videoReady = false;
   bool _finishing = false;
@@ -46,7 +58,7 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
     _authReady = _waitForAuth();
-    _fallbackTimer = Timer(_fallbackDuration, _finish);
+    _videoStartupTimer = Timer(_videoStartupTimeout, _finish);
     _maxDurationTimer = Timer(_maxSplashDuration, _finish);
     unawaited(_startVideo());
   }
@@ -70,15 +82,16 @@ class _SplashScreenState extends State<SplashScreen> {
       await controller.play();
       if (!mounted) return;
 
-      // Playback is underway; the video now drives the transition instead of
-      // the short fallback timer.
-      _fallbackTimer?.cancel();
+      // Playback is underway; the video now drives the transition.
+      _videoStartupTimer?.cancel();
       setState(() => _videoReady = true);
     } catch (error) {
       if (mounted) {
         debugPrint('[Splash] Video unavailable, using fallback: $error');
+        // Let the branded fallback breathe briefly, then continue startup.
+        _videoStartupTimer?.cancel();
+        _fallbackTimer = Timer(_fallbackDuration, _finish);
       }
-      // Leave the animated fallback visible; _fallbackTimer completes startup.
     }
   }
 
@@ -102,6 +115,7 @@ class _SplashScreenState extends State<SplashScreen> {
     if (_finishing) return;
     _finishing = true;
     _fallbackTimer?.cancel();
+    _videoStartupTimer?.cancel();
     _maxDurationTimer?.cancel();
 
     await _authReady;
@@ -114,11 +128,25 @@ class _SplashScreenState extends State<SplashScreen> {
       context,
       auth.isLoggedIn ? AppRoutes.childDashboard : AppRoutes.login,
     );
+
+    // Permission prompts are intentionally kept off the splash: ask only
+    // after the branded intro has handed off to the real first screen.
+    unawaited(_initNotifications());
+  }
+
+  Future<void> _initNotifications() async {
+    try {
+      await PushNotificationService().initialize();
+      await NotificationService.initialize();
+    } catch (error) {
+      debugPrint('[Splash] Notification init skipped: $error');
+    }
   }
 
   @override
   void dispose() {
     _fallbackTimer?.cancel();
+    _videoStartupTimer?.cancel();
     _maxDurationTimer?.cancel();
     _video?.removeListener(_handleVideoValue);
     unawaited(_video?.dispose());
@@ -129,7 +157,7 @@ class _SplashScreenState extends State<SplashScreen> {
   Widget build(BuildContext context) {
     final video = _video;
     return Scaffold(
-      backgroundColor: KidTokens.white,
+      backgroundColor: _splashBackground,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -139,11 +167,12 @@ class _SplashScreenState extends State<SplashScreen> {
               opacity: _videoReady ? 1 : 0,
               duration: const Duration(milliseconds: 280),
               curve: Curves.easeOut,
-              child: ColoredBox(
-                color: KidTokens.white,
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio: video.value.aspectRatio,
+              child: SizedBox.expand(
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: SizedBox(
+                    width: video.value.size.width,
+                    height: video.value.size.height,
                     child: VideoPlayer(video),
                   ),
                 ),
@@ -188,7 +217,7 @@ class _FallbackSplash extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: KidTokens.white,
+      color: _splashBackground,
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,

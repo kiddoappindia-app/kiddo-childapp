@@ -7,20 +7,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:kiddo_child/app/app_providers.dart';
 import 'package:kiddo_child/app/app.dart';
 import 'package:kiddo_child/generated/firebase_options.dart';
-import 'package:kiddo_shared/services/notification_service.dart';
 import 'package:kiddo_shared/services/push_notification_service.dart';
-
-/// Boots notifications after the first frame so permission prompts or a slow
-/// FCM token fetch can never block app startup. Safe on web/desktop — the
-/// services self-detect when Firebase is unavailable and skip.
-Future<void> _initNotifications() async {
-  try {
-    await PushNotificationService().initialize();
-    await NotificationService.initialize();
-  } catch (e) {
-    if (kDebugMode) debugPrint('[Bootstrap] Notification init skipped: $e');
-  }
-}
 
 Future<void> bootstrapApp() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -49,10 +36,8 @@ Future<void> bootstrapApp() async {
     }
   }
 
-  runApp(
-    AppProviders.wrap(child: const KiddoChildApp()),
-  );
+  runApp(AppProviders.wrap(child: const KiddoChildApp()));
 
-  // Fire-and-forget: never blocks the first frame.
-  unawaited(_initNotifications());
+  // Notification permission is requested by the splash screen only after its
+  // video has handed off, so the system dialog never covers the intro.
 }
