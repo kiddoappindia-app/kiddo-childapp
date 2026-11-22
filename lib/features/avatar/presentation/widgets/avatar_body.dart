@@ -56,8 +56,6 @@ class ModularAvatar extends StatelessWidget {
       case AvatarAnimation.jump:
       case AvatarAnimation.wave:
         return PlushExpression.joy;
-      case AvatarAnimation.surprise:
-        return PlushExpression.surprise;
       case AvatarAnimation.idle:
       case AvatarAnimation.blink:
       case AvatarAnimation.spin:
@@ -100,7 +98,6 @@ class ModularAvatar extends StatelessWidget {
       case AvatarAnimation.happy:
       case AvatarAnimation.sad:
       case AvatarAnimation.laugh:
-      case AvatarAnimation.surprise:
       case AvatarAnimation.point:
       case AvatarAnimation.thumbsUp:
       case AvatarAnimation.sit:

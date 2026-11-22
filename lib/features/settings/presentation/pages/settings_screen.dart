@@ -7,7 +7,6 @@ import 'package:kiddo_shared/theme/tokens.generated.dart';
 import 'package:kiddo_shared/widgets/shadcn_card.dart';
 import 'package:kiddo_shared/widgets/shadcn_button.dart';
 import 'package:kiddo_shared/dialogs/shadcn_dialog.dart';
-import 'package:kiddo_shared/widgets/shadcn_input.dart';
 import 'package:kiddo_shared/widgets/shadcn_app_bar.dart';
 import 'package:kiddo_shared/dialogs/report_issue_dialog.dart';
 import 'package:kiddo_child/app/app_routes.dart';
@@ -315,12 +314,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-          ShadcnButton(
-            text: 'Edit',
-            variant: ShadcnButtonVariant.outline,
-            height: 34,
-            onPressed: () => _showProfileEdit(user),
-          ),
         ],
       ),
     );
@@ -406,52 +399,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  void _showProfileEdit(app_model.User? user) {
-    final nameController = TextEditingController(text: user?.firstName);
-    final lastNameController = TextEditingController(text: user?.lastName);
-
-    ShadcnDialog.showInput(
-      context: context,
-      title: 'Edit Profile',
-      fields: [
-        ShadcnInput(
-          controller: nameController,
-          label: 'First Name',
-          hint: 'Enter first name',
-        ),
-        const SizedBox(height: AppSpacing.md),
-        ShadcnInput(
-          controller: lastNameController,
-          label: 'Last Name',
-          hint: 'Enter last name',
-        ),
-      ],
-      confirmText: 'Save',
-      onConfirm: () async {
-        final firstName = nameController.text.trim();
-        if (firstName.isEmpty) {
-          _showSimpleDialog(
-            'First name required',
-            'Please enter a first name.',
-          );
-          return;
-        }
-        Navigator.pop(context);
-        setState(() => _isSaving = true);
-        try {
-          await context.read<AuthProvider>().updateProfile(
-            firstName: firstName,
-            lastName: lastNameController.text.trim(),
-          );
-        } catch (e) {
-          if (mounted) _showSimpleDialog('Error', e.toString());
-        } finally {
-          if (mounted) setState(() => _isSaving = false);
-        }
-      },
     );
   }
 

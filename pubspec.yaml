@@ -1,7 +1,7 @@
 name: kiddo_child
 description: "KidDo! - Learn, play, and earn rewards"
 publish_to: "none"
-version: 1.1.1+12
+version: 1.2.0+14
 
 environment:
   sdk: "^3.12.0"
