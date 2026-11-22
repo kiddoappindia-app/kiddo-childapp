@@ -146,6 +146,9 @@ extension AvatarItemCategoryX on AvatarItemCategory {
     }
   }
 
+  /// Collapses legacy category names into the single slot the studio shows.
+  AvatarItemCategory get canonical => fromLegacy(name);
+
   /// Maps legacy category names to new standard names
   static AvatarItemCategory fromLegacy(String name) {
     switch (name) {

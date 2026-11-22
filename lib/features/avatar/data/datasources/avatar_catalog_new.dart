@@ -905,14 +905,15 @@ class AvatarCatalogNew {
 
   static AvatarItem? byAssetId(String assetId) {
     if (assetId.isEmpty) return null;
-    return items.firstWhere(
-      (i) => i.assetId == assetId,
-      orElse: () => items.first,
-    );
+    for (final item in items) {
+      if (item.assetId == assetId) return item;
+    }
+    return null;
   }
 
   static List<AvatarItem> byCategory(AvatarItemCategory category) {
-    return items.where((i) => i.category == category).toList();
+    final target = category.canonical;
+    return items.where((i) => i.category.canonical == target).toList();
   }
 
   static List<AvatarItem> availableForGender(AvatarGender? gender) {
