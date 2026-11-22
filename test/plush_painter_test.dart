@@ -49,10 +49,7 @@ EquippedItems equipOnly(AvatarItem item) {
 void main() {
   test('paints every catalog look at three sizes', () {
     for (final item in AvatarCatalogNew.items) {
-      final look = PlushLook.resolve(
-        BaseAvatars.byId('zara'),
-        equipOnly(item),
-      );
+      final look = PlushLook.resolve(BaseAvatars.byId('zara'), equipOnly(item));
       for (final size in [32.0, 96.0, 300.0]) {
         final recorder = ui.PictureRecorder();
         final canvas = Canvas(recorder);

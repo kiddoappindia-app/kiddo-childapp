@@ -15,10 +15,10 @@ Future<Uint8List> render(
   PlushFocus focus = PlushFocus.full,
 }) async {
   final recorder = ui.PictureRecorder();
-  PlushPainter(look: look, focus: focus).paint(
-    Canvas(recorder),
-    const Size.square(180),
-  );
+  PlushPainter(
+    look: look,
+    focus: focus,
+  ).paint(Canvas(recorder), const Size.square(180));
   final image = await recorder.endRecording().toImage(180, 180);
   final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
   return data!.buffer.asUint8List();

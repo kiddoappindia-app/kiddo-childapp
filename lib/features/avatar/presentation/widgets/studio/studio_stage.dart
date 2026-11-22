@@ -16,6 +16,8 @@ class StudioStage extends StatelessWidget {
     required this.name,
     required this.onTapAvatar,
     required this.onChangeBase,
+    this.expression = PlushExpression.smile,
+    this.pose = PlushPose.idle,
     this.height = 200,
   });
 
@@ -23,6 +25,8 @@ class StudioStage extends StatelessWidget {
   final String name;
   final VoidCallback onTapAvatar;
   final VoidCallback onChangeBase;
+  final PlushExpression expression;
+  final PlushPose pose;
   final double height;
 
   @override
@@ -86,7 +90,8 @@ class StudioStage extends StatelessWidget {
                     child: PlushAvatarView(
                       look: look,
                       size: avatarSize,
-                      pose: PlushPose.idle,
+                      expression: expression,
+                      pose: pose,
                     ),
                   ),
                 ),
@@ -120,9 +125,9 @@ class StudioStage extends StatelessWidget {
                         TextButton(
                           onPressed: onChangeBase,
                           style: TextButton.styleFrom(
-                            minimumSize: const Size(0, 30),
+                            minimumSize: const Size(48, 44),
                             padding: const EdgeInsets.symmetric(horizontal: 8),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            tapTargetSize: MaterialTapTargetSize.padded,
                             foregroundColor: KidTokens.sky700,
                           ),
                           child: const Text(

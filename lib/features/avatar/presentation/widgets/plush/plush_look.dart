@@ -45,7 +45,58 @@ class PlushLook {
   final Color hairColor;
   final Color eyeColor;
 
+  static final Set<String> _warned = {};
+
+  static void _warnUnknown(String field, String id) {
+    if (_warned.add(id)) {
+      debugPrint('[Plush] Unknown $field asset "$id"; using the base default.');
+    }
+  }
+
   static PlushLook resolve(BaseAvatarConfig base, EquippedItems equipped) {
+    for (final (field, id, known) in <(String, String, bool)>[
+      ('hair', equipped.hair, PlushParts.hairFrom(equipped.hair) != null),
+      ('eyes', equipped.eyes, PlushParts.eyesFrom(equipped.eyes) != null),
+      (
+        'eyebrows',
+        equipped.eyebrows,
+        PlushParts.browsFrom(equipped.eyebrows) != null,
+      ),
+      ('mouth', equipped.mouth, PlushParts.mouthFrom(equipped.mouth) != null),
+      (
+        'skin',
+        equipped.skinTone,
+        PlushParts.skinFrom(equipped.skinTone) != null,
+      ),
+      ('shirt', equipped.shirt, PlushParts.topFrom(equipped.shirt) != null),
+      ('pants', equipped.pants, PlushParts.bottomFrom(equipped.pants) != null),
+      ('shoes', equipped.shoes, PlushParts.shoeFrom(equipped.shoes) != null),
+      ('hat', equipped.hat, PlushParts.hatFrom(equipped.hat) != null),
+      (
+        'glasses',
+        equipped.glasses,
+        PlushParts.glassesFrom(equipped.glasses) != null,
+      ),
+      (
+        'accessory',
+        equipped.accessory,
+        PlushParts.accessoryFrom(equipped.accessory) != null,
+      ),
+      (
+        'backpack',
+        equipped.backpack,
+        PlushParts.backFrom(equipped.backpack) != null,
+      ),
+      ('pet', equipped.pet, PlushParts.petFrom(equipped.pet) != null),
+      (
+        'animation',
+        equipped.animation,
+        PlushParts.effectFrom(equipped.animation) != null,
+      ),
+    ]) {
+      if (id.isNotEmpty && !known) _warnUnknown(field, id);
+    }
+
     return PlushLook(
       hair:
           PlushParts.hairFrom(equipped.hair) ??

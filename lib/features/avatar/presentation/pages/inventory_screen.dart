@@ -56,7 +56,7 @@ class _InventoryScreenState extends State<InventoryScreen>
 
   Widget _buildInventoryList(StoreProvider store) {
     if (store.loading) {
-      return const QuestLoading(message: 'Checking your bagâ€¦');
+      return const QuestLoading(message: 'Checking your bag…');
     }
     if (store.inventory.isEmpty) {
       return ListView(
@@ -88,7 +88,7 @@ class _InventoryScreenState extends State<InventoryScreen>
 
   Widget _buildEquippedList(StoreProvider store) {
     if (store.loading) {
-      return const QuestLoading(message: 'Checking your lookâ€¦');
+      return const QuestLoading(message: 'Checking your look…');
     }
     if (store.equipped.isEmpty) {
       return ListView(
@@ -167,7 +167,7 @@ class _InventoryScreenState extends State<InventoryScreen>
                   ),
                 ),
                 Text(
-                  '$coinCost coins Â· $rarity',
+                  '$coinCost coins · $rarity',
                   style: Theme.of(
                     context,
                   ).textTheme.labelSmall?.copyWith(color: KidTokens.inkMuted),

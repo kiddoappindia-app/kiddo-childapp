@@ -522,7 +522,10 @@ class PlushPainter extends CustomPainter {
       canvas.save();
       canvas.translate(x, y);
       canvas.rotate(-tilt * side);
-      final arch = style == PlushBrowStyle.angry || style == PlushBrowStyle.sad
+      final arch =
+          style == PlushBrowStyle.angry ||
+              style == PlushBrowStyle.sad ||
+              style == PlushBrowStyle.straight
           ? 0.0
           : style == PlushBrowStyle.surprised
           ? -6.0

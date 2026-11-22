@@ -9,6 +9,7 @@ import 'package:kiddo_child/features/avatar/data/datasources/base_avatars.dart';
 import 'package:kiddo_child/features/avatar/domain/entities/avatar_models.dart';
 import 'package:kiddo_child/features/avatar/presentation/controllers/avatar_provider.dart';
 import 'package:kiddo_child/features/avatar/presentation/controllers/avatar_studio_provider.dart';
+import 'package:kiddo_child/features/avatar/presentation/widgets/plush/plush_animation_mapping.dart';
 import 'package:kiddo_child/features/avatar/presentation/widgets/plush/plush_avatar_view.dart';
 import 'package:kiddo_child/features/avatar/presentation/widgets/plush/plush_focus.dart';
 import 'package:kiddo_child/features/avatar/presentation/widgets/plush/plush_look.dart';
@@ -36,6 +37,7 @@ class _AvatarStudioScreenState extends State<AvatarStudioScreen> {
   bool _showFilters = false;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _itemsScrollController = ScrollController();
+  Timer? _animationTimer;
 
   static const List<AvatarItemCategory> _categories = [
     AvatarItemCategory.hair,
@@ -77,6 +79,7 @@ class _AvatarStudioScreenState extends State<AvatarStudioScreen> {
 
   @override
   void dispose() {
+    _animationTimer?.cancel();
     _searchController.dispose();
     _itemsScrollController.removeListener(_onItemsScroll);
     _itemsScrollController.dispose();
@@ -201,43 +204,54 @@ class _AvatarStudioScreenState extends State<AvatarStudioScreen> {
         .where((c) => AvatarCatalogNew.byCategory(c).isNotEmpty)
         .toList();
     final counts = {
-      for (final c in categories) c: AvatarCatalogNew.byCategory(c).length,
+      for (final c in categories)
+        c: AvatarCatalogNew.countFor(c, provider.previewGender),
     };
     final items = provider.categoryItems;
+    final animation = provider.animating
+        ? provider.currentAnimation
+        : AvatarAnimation.idle;
 
-    return Column(
-      children: [
-        if (_showSearchBar) _buildSearchBar(provider),
-        if (_showFilters) _buildFilters(provider),
-        StudioStage(
-          look: look,
-          name: provider.baseConfig.name,
-          height: stageHeight,
-          onTapAvatar: () => provider.playAnimation(AvatarAnimation.wave),
-          onChangeBase: () => _showBaseSheet(provider),
+    return CustomScrollView(
+      controller: _itemsScrollController,
+      slivers: [
+        if (_showSearchBar)
+          SliverToBoxAdapter(child: _buildSearchBar(provider)),
+        if (_showFilters) SliverToBoxAdapter(child: _buildFilters(provider)),
+        SliverToBoxAdapter(
+          child: StudioStage(
+            look: look,
+            name: provider.baseConfig.name,
+            height: stageHeight,
+            expression: expressionForAnimation(animation),
+            pose: poseForAnimation(animation),
+            onTapAvatar: () => _playAnimation(provider, AvatarAnimation.wave),
+            onChangeBase: () => _showBaseSheet(provider),
+          ),
         ),
-        _buildToolbar(provider, items.length),
-        StudioRail(
-          categories: categories,
-          selected: provider.selectedCategory,
-          counts: counts,
-          onSelect: provider.selectCategory,
+        SliverToBoxAdapter(child: _buildToolbar(provider, items.length)),
+        SliverToBoxAdapter(
+          child: StudioRail(
+            categories: categories,
+            selected: provider.selectedCategory,
+            counts: counts,
+            onSelect: provider.selectCategory,
+          ),
         ),
-        Expanded(
-          child: items.isEmpty
-              ? _buildEmpty()
-              : StudioShelf(
-                  items: items,
-                  equippedIds: _equippedIds(provider.previewEquipped),
-                  ownedIds: {
-                    for (final item in items)
-                      if (provider.isOwned(item.assetId) || item.coinCost == 0)
-                        item.assetId,
-                  },
-                  level: level,
-                  onSelect: (item) => _selectItem(provider, item),
-                ),
-        ),
+        if (items.isEmpty)
+          SliverFillRemaining(hasScrollBody: false, child: _buildEmpty())
+        else
+          StudioShelfSliver(
+            items: items,
+            equippedIds: _equippedIds(provider.previewEquipped),
+            ownedIds: {
+              for (final item in items)
+                if (provider.isOwned(item.assetId) || item.coinCost == 0)
+                  item.assetId,
+            },
+            level: level,
+            onSelect: (item) => _selectItem(provider, item),
+          ),
       ],
     );
   }
@@ -445,7 +459,7 @@ class _AvatarStudioScreenState extends State<AvatarStudioScreen> {
           ),
           const SizedBox(width: 12),
           SizedBox(
-            height: 46,
+            height: 48,
             child: ElevatedButton(
               onPressed: provider.loading ? null : _saveAvatar,
               style: ElevatedButton.styleFrom(
@@ -615,50 +629,55 @@ class _AvatarStudioScreenState extends State<AvatarStudioScreen> {
                     itemBuilder: (context, index) {
                       final base = BaseAvatars.all[index];
                       final selected = provider.previewBaseAvatar == base.id;
-                      return InkWell(
-                        onTap: () {
-                          provider.selectBaseAvatar(base.id);
-                          Navigator.pop(sheetContext);
-                        },
-                        borderRadius: BorderRadius.circular(18),
-                        child: Container(
-                          width: 92,
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: KidTokens.background,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: selected
-                                  ? KidTokens.marigold
-                                  : KidTokens.cloud300,
-                              width: selected ? 2 : 1,
+                      return Semantics(
+                        selected: selected,
+                        button: true,
+                        label: base.name,
+                        child: InkWell(
+                          onTap: () {
+                            provider.selectBaseAvatar(base.id);
+                            Navigator.pop(sheetContext);
+                          },
+                          borderRadius: BorderRadius.circular(18),
+                          child: Container(
+                            width: 92,
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: KidTokens.background,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: selected
+                                    ? KidTokens.marigold
+                                    : KidTokens.cloud300,
+                                width: selected ? 2 : 1,
+                              ),
                             ),
-                          ),
-                          child: Column(
-                            children: [
-                              Expanded(
-                                child: PlushAvatarView(
-                                  look: PlushLook.resolve(
-                                    base,
-                                    EquippedItems(),
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: PlushAvatarView(
+                                    look: PlushLook.resolve(
+                                      base,
+                                      EquippedItems(),
+                                    ),
+                                    size: 84,
+                                    focus: PlushFocus.head,
+                                    animate: false,
                                   ),
-                                  size: 84,
-                                  focus: PlushFocus.head,
-                                  animate: false,
                                 ),
-                              ),
-                              Text(
-                                base.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontFamily: KidTokens.fontBody,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: KidTokens.midnight,
+                                Text(
+                                  base.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: KidTokens.fontBody,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: KidTokens.midnight,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       );
@@ -675,10 +694,24 @@ class _AvatarStudioScreenState extends State<AvatarStudioScreen> {
 
   void _selectItem(AvatarProvider provider, AvatarItem item) {
     if (item.category.canonical == AvatarItemCategory.pose) {
-      provider.playAnimation(_poseAnimation(item.assetId));
+      _playAnimation(provider, _poseAnimation(item.assetId));
       return;
     }
     provider.equipItem(item);
+  }
+
+  void _playAnimation(AvatarProvider provider, AvatarAnimation animation) {
+    provider.playAnimation(animation);
+    _scheduleAnimationEnd(provider);
+  }
+
+  void _scheduleAnimationEnd(AvatarProvider provider) {
+    _animationTimer?.cancel();
+    _animationTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (!mounted) return;
+      provider.onAnimationComplete();
+      if (provider.animating) _scheduleAnimationEnd(provider);
+    });
   }
 
   AvatarAnimation _poseAnimation(String assetId) {
@@ -694,27 +727,9 @@ class _AvatarStudioScreenState extends State<AvatarStudioScreen> {
     }
   }
 
-  Set<String> _equippedIds(EquippedItems e) {
-    return {
-      e.hair,
-      e.eyes,
-      e.eyebrows,
-      e.mouth,
-      e.skinTone,
-      e.shirt,
-      e.pants,
-      e.shoes,
-      e.hat,
-      e.glasses,
-      e.backpack,
-      e.accessory,
-      e.pet,
-    }.where((id) => id.isNotEmpty).toSet();
-  }
+  Set<String> _equippedIds(EquippedItems e) => e.assetIds;
 
-  int _equippedCount(EquippedItems e) {
-    return _equippedIds(e).length;
-  }
+  int _equippedCount(EquippedItems e) => e.assetIds.length;
 
   void _confirmDiscard(AvatarProvider provider) {
     showDialog<void>(

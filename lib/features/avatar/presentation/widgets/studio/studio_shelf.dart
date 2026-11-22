@@ -4,8 +4,8 @@ import 'package:kiddo_child/features/avatar/domain/entities/avatar_models.dart';
 import 'package:kiddo_child/features/avatar/presentation/widgets/plush/plush_preview.dart';
 
 /// Shelf of items with real previews painted by the plush renderer.
-class StudioShelf extends StatelessWidget {
-  const StudioShelf({
+class StudioShelfSliver extends StatelessWidget {
+  const StudioShelfSliver({
     super.key,
     required this.items,
     required this.equippedIds,
@@ -22,30 +22,27 @@ class StudioShelf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth > 600 ? 4 : 3;
-        return GridView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.72,
-          ),
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            final item = items[index];
-            return _ShelfCard(
-              item: item,
-              selected: equippedIds.contains(item.assetId),
-              owned: ownedIds.contains(item.assetId) || item.coinCost == 0,
-              locked: item.unlockLevel > level,
-              onTap: () => onSelect(item),
-            );
-          },
-        );
-      },
+    final columns = MediaQuery.sizeOf(context).width > 600 ? 4 : 3;
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      sliver: SliverGrid(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 0.72,
+        ),
+        delegate: SliverChildBuilderDelegate((context, index) {
+          final item = items[index];
+          return _ShelfCard(
+            item: item,
+            selected: equippedIds.contains(item.assetId),
+            owned: ownedIds.contains(item.assetId) || item.coinCost == 0,
+            locked: item.unlockLevel > level,
+            onTap: () => onSelect(item),
+          );
+        }, childCount: items.length),
+      ),
     );
   }
 }

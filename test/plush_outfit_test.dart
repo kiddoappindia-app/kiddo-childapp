@@ -15,10 +15,10 @@ Future<Uint8List> render(
   PlushFocus focus = PlushFocus.full,
 }) async {
   final recorder = ui.PictureRecorder();
-  PlushPainter(look: look, focus: focus).paint(
-    Canvas(recorder),
-    const Size.square(180),
-  );
+  PlushPainter(
+    look: look,
+    focus: focus,
+  ).paint(Canvas(recorder), const Size.square(180));
   final image = await recorder.endRecording().toImage(180, 180);
   final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
   return data!.buffer.asUint8List();
@@ -56,30 +56,21 @@ void main() {
   test('all eight tops render distinct torsos', () async {
     await expectDistinct(
       PlushTopStyle.values,
-      (style) => render(
-        base.copyWithTop(style),
-        focus: PlushFocus.torso,
-      ),
+      (style) => render(base.copyWithTop(style), focus: PlushFocus.torso),
     );
   });
 
   test('all six bottoms render distinct legs', () async {
     await expectDistinct(
       PlushBottomStyle.values,
-      (style) => render(
-        base.copyWithBottom(style),
-        focus: PlushFocus.full,
-      ),
+      (style) => render(base.copyWithBottom(style), focus: PlushFocus.full),
     );
   });
 
   test('all five shoes render distinct feet', () async {
     await expectDistinct(
       PlushShoeStyle.values,
-      (style) => render(
-        base.copyWithShoes(style),
-        focus: PlushFocus.feet,
-      ),
+      (style) => render(base.copyWithShoes(style), focus: PlushFocus.feet),
     );
   });
 }

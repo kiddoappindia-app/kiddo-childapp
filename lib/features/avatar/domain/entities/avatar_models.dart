@@ -486,6 +486,27 @@ class EquippedItems {
     this.background = '',
   });
 
+  /// Every non-empty equipped asset, including effects and frames.
+  Set<String> get assetIds => {
+    hair,
+    eyes,
+    eyebrows,
+    nose,
+    mouth,
+    skinTone,
+    shirt,
+    pants,
+    shoes,
+    hat,
+    glasses,
+    backpack,
+    accessory,
+    pet,
+    animation,
+    frame,
+    background,
+  }.where((id) => id.isNotEmpty).toSet();
+
   factory EquippedItems.fromJson(Map<String, dynamic>? json) {
     if (json == null) return EquippedItems();
     return EquippedItems(

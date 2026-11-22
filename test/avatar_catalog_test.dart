@@ -63,4 +63,38 @@ void main() {
     expect(AvatarCatalogNew.byAssetId('does_not_exist'), isNull);
     expect(AvatarCatalogNew.byAssetId('hair_long')?.name, 'Long Flowing');
   });
+
+  test('gender-visible counts match the filtered shelf', () {
+    const tabs = [
+      AvatarItemCategory.hair,
+      AvatarItemCategory.eyes,
+      AvatarItemCategory.eyebrows,
+      AvatarItemCategory.mouth,
+      AvatarItemCategory.skin,
+      AvatarItemCategory.shirt,
+      AvatarItemCategory.pants,
+      AvatarItemCategory.shoes,
+      AvatarItemCategory.hat,
+      AvatarItemCategory.glasses,
+      AvatarItemCategory.accessory,
+      AvatarItemCategory.backpack,
+      AvatarItemCategory.pet,
+      AvatarItemCategory.animation,
+      AvatarItemCategory.pose,
+    ];
+    for (final gender in AvatarGender.values) {
+      for (final tab in tabs) {
+        final expected = AvatarCatalogNew.byCategory(
+          tab,
+        ).where((i) => i.gender == null || i.gender == gender).length;
+        expect(AvatarCatalogNew.countFor(tab, gender), expected);
+        expect(AvatarCatalogNew.visibleFor(tab, gender), hasLength(expected));
+      }
+    }
+    expect(
+      AvatarCatalogNew.countFor(AvatarItemCategory.hair, AvatarGender.female),
+      lessThan(AvatarCatalogNew.byCategory(AvatarItemCategory.hair).length),
+      reason: 'the rail must not advertise male-only hair to a female buddy',
+    );
+  });
 }

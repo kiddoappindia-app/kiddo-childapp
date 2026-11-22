@@ -92,6 +92,7 @@ class _PlushAvatarViewState extends State<PlushAvatarView>
       _breath.stop();
       _blinkTimer?.cancel();
       _blinkReset?.cancel();
+      _blink = 0;
     }
   }
 
@@ -124,24 +125,29 @@ class _PlushAvatarViewState extends State<PlushAvatarView>
 
   @override
   Widget build(BuildContext context) {
-    final breath = _animationsOn
-        ? (widget.breath + _breath.value * 0.7).clamp(0.0, 1.0)
-        : widget.breath;
-    final blink = math.max(widget.blink, _blink);
     return RepaintBoundary(
       child: SizedBox.square(
         dimension: widget.size,
-        child: CustomPaint(
-          painter: PlushPainter(
-            look: widget.look,
-            expression: widget.expression,
-            pose: widget.pose,
-            gaze: widget.gaze,
-            mouthOpen: widget.mouthOpen,
-            blink: blink,
-            breath: breath,
-            focus: widget.focus,
-          ),
+        child: AnimatedBuilder(
+          animation: _breath,
+          builder: (context, _) {
+            final breath = _animationsOn
+                ? (widget.breath + _breath.value * 0.7).clamp(0.0, 1.0)
+                : widget.breath;
+            final blink = math.max(widget.blink, _blink);
+            return CustomPaint(
+              painter: PlushPainter(
+                look: widget.look,
+                expression: widget.expression,
+                pose: widget.pose,
+                gaze: widget.gaze,
+                mouthOpen: widget.mouthOpen,
+                blink: blink,
+                breath: breath,
+                focus: widget.focus,
+              ),
+            );
+          },
         ),
       ),
     );

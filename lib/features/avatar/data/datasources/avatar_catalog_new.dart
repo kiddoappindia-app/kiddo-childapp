@@ -916,6 +916,19 @@ class AvatarCatalogNew {
     return items.where((i) => i.category.canonical == target).toList();
   }
 
+  /// Items a buddy of [gender] can actually see and wear.
+  static List<AvatarItem> visibleFor(
+    AvatarItemCategory category,
+    AvatarGender? gender,
+  ) {
+    final items = byCategory(category);
+    if (gender == null) return items;
+    return items.where((i) => i.gender == null || i.gender == gender).toList();
+  }
+
+  static int countFor(AvatarItemCategory category, AvatarGender? gender) =>
+      visibleFor(category, gender).length;
+
   static List<AvatarItem> availableForGender(AvatarGender? gender) {
     if (gender == null) return items;
     return items.where((i) => i.gender == null || i.gender == gender).toList();

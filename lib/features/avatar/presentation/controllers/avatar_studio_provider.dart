@@ -77,10 +77,7 @@ class AvatarStudioProvider extends ChangeNotifier {
   BaseAvatarConfig get baseConfig => BaseAvatars.byId(_previewBaseAvatar);
 
   List<AvatarItem> get categoryItems {
-    var items = AvatarCatalogNew.byCategory(_selectedCategory);
-    items = items
-        .where((i) => i.gender == null || i.gender == _previewGender)
-        .toList();
+    var items = AvatarCatalogNew.visibleFor(_selectedCategory, _previewGender);
     return _applySearchFilterSort(items);
   }
 
@@ -103,16 +100,13 @@ class AvatarStudioProvider extends ChangeNotifier {
             !isOwned(i.assetId)) {
           return false;
         }
-        if (_activeFilters.contains(AvatarFilterFlag.locked) &&
-            !_isLocked(i)) {
+        if (_activeFilters.contains(AvatarFilterFlag.locked) && !_isLocked(i)) {
           return false;
         }
-        if (_activeFilters.contains(AvatarFilterFlag.premium) &&
-            !i.premium) {
+        if (_activeFilters.contains(AvatarFilterFlag.premium) && !i.premium) {
           return false;
         }
-        if (_activeFilters.contains(AvatarFilterFlag.seasonal) &&
-            !i.seasonal) {
+        if (_activeFilters.contains(AvatarFilterFlag.seasonal) && !i.seasonal) {
           return false;
         }
         if (_activeFilters.contains(AvatarFilterFlag.limitedEdition) &&
