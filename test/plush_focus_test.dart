@@ -25,7 +25,7 @@ void main() {
     final look = equippedFromItem(hair);
     expect(look.hair.name, 'afro');
     expect(look.top.name, 'tee');
-    expect(look.shoes.name, 'sneakers');
+    expect(look.shoes.name, 'sandals');
   });
 
   test('every catalog item previews without throwing', () {

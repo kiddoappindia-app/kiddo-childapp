@@ -10,9 +10,9 @@ extension PlushFocusX on PlushFocus {
       case PlushFocus.full:
         return const Rect.fromLTWH(0, 0, 240, 280);
       case PlushFocus.head:
-        return const Rect.fromLTWH(44, 16, 152, 128);
+        return const Rect.fromLTWH(40, 0, 160, 146);
       case PlushFocus.torso:
-        return const Rect.fromLTWH(30, 112, 180, 124);
+        return const Rect.fromLTWH(30, 122, 180, 118);
       case PlushFocus.feet:
         return const Rect.fromLTWH(58, 190, 124, 84);
       case PlushFocus.pet:
