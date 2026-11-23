@@ -24,6 +24,7 @@ class PlushAvatarView extends StatefulWidget {
     this.focus = PlushFocus.full,
     this.animate = true,
     this.size = 200,
+    this.sway = 0,
   });
 
   final PlushLook look;
@@ -36,6 +37,7 @@ class PlushAvatarView extends StatefulWidget {
   final PlushFocus focus;
   final bool animate;
   final double size;
+  final double sway;
 
   @override
   State<PlushAvatarView> createState() => _PlushAvatarViewState();
@@ -135,6 +137,9 @@ class _PlushAvatarViewState extends State<PlushAvatarView>
                 ? (widget.breath + _breath.value * 0.7).clamp(0.0, 1.0)
                 : widget.breath;
             final blink = math.max(widget.blink, _blink);
+            final sway = _animationsOn
+                ? math.sin(_breath.value * math.pi * 2) * 0.45 + widget.sway
+                : widget.sway;
             return CustomPaint(
               painter: PlushPainter(
                 look: widget.look,
@@ -144,6 +149,7 @@ class _PlushAvatarViewState extends State<PlushAvatarView>
                 mouthOpen: widget.mouthOpen,
                 blink: blink,
                 breath: breath,
+                sway: sway,
                 focus: widget.focus,
               ),
             );
