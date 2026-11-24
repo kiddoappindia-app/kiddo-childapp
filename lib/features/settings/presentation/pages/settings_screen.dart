@@ -15,6 +15,7 @@ import 'package:kiddo_shared/api/endpoints.dart';
 import 'package:kiddo_shared/constants/app_identifiers.dart';
 import 'package:kiddo_shared/dialogs/app_update_dialog.dart';
 import 'package:kiddo_shared/services/app_update_service.dart';
+import 'package:kiddo_shared/services/support_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -157,6 +158,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: 'Help & Support',
                 subtitle: 'How to get help from your parent',
                 onTap: _showHelp,
+              ),
+              _SettingsTile(
+                icon: Icons.email_rounded,
+                iconColor: KidTokens.marigold,
+                title: 'Email Support',
+                subtitle: KidDoSupport.email,
+                onTap: () async {
+                  final opened = await KidDoSupport.openEmail();
+                  if (!opened && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'No email app found. Write to kiddoappindia@gmail.com',
+                        ),
+                      ),
+                    );
+                  }
+                },
               ),
               _SettingsTile(
                 icon: Icons.sync_rounded,
@@ -792,7 +811,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         'Need help? Ask your parent to check the KidDo Parent app, or use '
         '"Report an Issue" below to send the KidDo team a diagnostic report.\n\n'
         'For login problems, ask your parent for your access code or to reset '
-        'your PIN.',
+        'your PIN.\n\nYou can also email kiddoappindia@gmail.com for help.',
         style: TextStyle(color: KidTokens.inkMuted, fontSize: 14),
       ),
       confirmText: 'Got it',
