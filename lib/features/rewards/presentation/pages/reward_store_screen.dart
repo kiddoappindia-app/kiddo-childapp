@@ -95,7 +95,7 @@ class _RewardStoreScreenState extends State<RewardStoreScreen> {
                 controller: _searchController,
                 autofocus: true,
                 decoration: const InputDecoration(
-                  hintText: 'Search rewardsâ€¦',
+                  hintText: 'Search rewards…',
                   border: InputBorder.none,
                   filled: false,
                 ),
@@ -137,7 +137,7 @@ class _RewardStoreScreenState extends State<RewardStoreScreen> {
         ],
       ),
       body: store.loading && store.items.isEmpty
-          ? const QuestLoading(message: 'Opening the reward shelfâ€¦')
+          ? const QuestLoading(message: 'Opening the reward shelf…')
           : RefreshIndicator(
               onRefresh: _refreshAll,
               child: CustomScrollView(

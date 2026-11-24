@@ -92,7 +92,7 @@ class _ChildStoreScreenState extends State<ChildStoreScreen>
       body: Consumer<ChildStoreProvider>(
         builder: (context, provider, _) {
           if (provider.loading && provider.items.isEmpty) {
-            return const QuestLoading(message: 'Opening the storeÃ¢â‚¬Â¦');
+            return const QuestLoading(message: 'Opening the store…');
           }
           if (provider.error != null && provider.items.isEmpty) {
             return Padding(

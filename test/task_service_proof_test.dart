@@ -18,28 +18,34 @@ void main() {
     ApiService.setToken(null);
   });
 
-  test('completeTask sends the photo proof with the completed transition',
-      () async {
-    ApiService.setToken('token');
-    Map<String, dynamic>? sentBody;
-    String? sentMethod;
+  test(
+    'completeTask sends the photo proof with the completed transition',
+    () async {
+      ApiService.setToken('token');
+      Map<String, dynamic>? sentBody;
+      String? sentMethod;
 
-    await http.runWithClient(
-      () async {
-        await TaskService.completeTask(
-          'task-1',
-          proofUrl: 'data:image/jpeg;base64,abc',
-        );
-      },
-      () => MockClient((request) async {
-        sentMethod = request.method;
-        sentBody = jsonDecode(request.body) as Map<String, dynamic>;
-        return http.Response('{}', 200, headers: {'content-type': 'application/json'});
-      }),
-    );
+      await http.runWithClient(
+        () async {
+          await TaskService.completeTask(
+            'task-1',
+            proofUrl: 'data:image/jpeg;base64,abc',
+          );
+        },
+        () => MockClient((request) async {
+          sentMethod = request.method;
+          sentBody = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(
+            '{}',
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
 
-    expect(sentMethod, 'PATCH');
-    expect(sentBody?['status'], 'completed');
-    expect(sentBody?['proofUrl'], 'data:image/jpeg;base64,abc');
-  });
+      expect(sentMethod, 'PATCH');
+      expect(sentBody?['status'], 'completed');
+      expect(sentBody?['proofUrl'], 'data:image/jpeg;base64,abc');
+    },
+  );
 }

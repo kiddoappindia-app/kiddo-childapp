@@ -9,7 +9,9 @@ void main() {
         '/task-journey',
       );
       expect(
-        PushNotificationService.routeFromDeepLink('https://kid-do.app/school?x=1'),
+        PushNotificationService.routeFromDeepLink(
+          'https://kid-do.app/school?x=1',
+        ),
         '/school',
       );
       expect(
@@ -20,7 +22,9 @@ void main() {
 
     test('rejects unknown routes instead of navigating anywhere', () {
       expect(
-        PushNotificationService.routeFromDeepLink('https://evil.example/account'),
+        PushNotificationService.routeFromDeepLink(
+          'https://evil.example/account',
+        ),
         isNull,
       );
       expect(

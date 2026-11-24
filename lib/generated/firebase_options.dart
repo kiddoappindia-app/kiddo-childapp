@@ -75,7 +75,7 @@ class DefaultFirebaseOptions {
 
   static final FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCekWn-Wmx57EhW5dqiQuKnEyIdXDbAQMo',
-    appId: '1:16467957516:android:a5df04bbfc63431fc99b29',
+    appId: '1:16467957516:android:f072ab756ac7c10dc99b29',
     messagingSenderId: '16467957516',
     projectId: 'kiddoapp-india',
     storageBucket: 'kiddoapp-india.firebasestorage.app',

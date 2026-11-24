@@ -131,7 +131,7 @@ class GamificationHub extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             subtitle: Text(
-              '${event.typeLabel} ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â ${event.multiplier}x',
+              '${event.typeLabel} — ${event.multiplier}x',
             ),
           ),
         );

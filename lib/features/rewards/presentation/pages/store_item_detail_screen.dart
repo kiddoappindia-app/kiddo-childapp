@@ -65,7 +65,7 @@ class StoreItemDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(item?['name']?.toString() ?? 'Reward')),
       body: store.loading
-          ? const QuestLoading(message: 'Opening this rewardâ€¦')
+          ? const QuestLoading(message: 'Opening this reward…')
           : item == null
           ? Padding(
               padding: const EdgeInsets.all(KidTokens.space4),

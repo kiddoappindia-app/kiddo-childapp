@@ -42,7 +42,7 @@ class _PetCareScreenState extends State<PetCareScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('My Pets')),
       body: _loading
-          ? const QuestLoading(message: 'Checking on your petsâ€¦')
+          ? const QuestLoading(message: 'Checking on your pets…')
           : _pets.isEmpty
           ? ListView(
               padding: const EdgeInsets.all(KidTokens.space4),
@@ -116,7 +116,7 @@ class _PetCareScreenState extends State<PetCareScreen> {
                       ),
                     ),
                     Text(
-                      'Level ${pet.level} Â· ${pet.moodLabel}',
+                      'Level ${pet.level} · ${pet.moodLabel}',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: KidTokens.inkMuted,
                       ),

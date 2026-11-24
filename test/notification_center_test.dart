@@ -11,8 +11,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: NotificationCenterScreen(
-          loader: () async =>
-              const NotificationPage(items: [], unreadCount: 0),
+          loader: () async => const NotificationPage(items: [], unreadCount: 0),
         ),
       ),
     );
@@ -33,8 +32,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: NotificationCenterScreen(
-          loader: () async =>
-              NotificationPage(items: [item], unreadCount: 1),
+          loader: () async => NotificationPage(items: [item], unreadCount: 1),
         ),
       ),
     );
@@ -46,10 +44,7 @@ void main() {
 
   test('notification routes are registered', () {
     expect(AppRoutes.routes.containsKey('/notifications'), isTrue);
-    expect(
-      AppRoutes.routes.containsKey('/notification-preferences'),
-      isTrue,
-    );
+    expect(AppRoutes.routes.containsKey('/notification-preferences'), isTrue);
   });
 
   testWidgets('mark all read is disabled when there are no unread rows', (
@@ -82,8 +77,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: NotificationCenterScreen(
-          loader: () async =>
-              NotificationPage(items: [item], unreadCount: 1),
+          loader: () async => NotificationPage(items: [item], unreadCount: 1),
           markAllRead: () async {
             calls++;
             return 0;
@@ -105,9 +99,7 @@ void main() {
         home: NotificationCenterScreen(
           loader: () async {
             calls++;
-            return calls == 1
-                ? null
-                : const NotificationPage(items: []);
+            return calls == 1 ? null : const NotificationPage(items: []);
           },
         ),
       ),
@@ -122,9 +114,7 @@ void main() {
     expect(find.text('No alerts yet'), findsOneWidget);
   });
 
-  testWidgets('preferences button opens the preferences route', (
-    tester,
-  ) async {
+  testWidgets('preferences button opens the preferences route', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: NotificationCenterScreen(
@@ -155,13 +145,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: NotificationCenterScreen(
-          loader: () async =>
-              NotificationPage(items: [item], unreadCount: 1),
+          loader: () async => NotificationPage(items: [item], unreadCount: 1),
           markRead: (_) async => 0,
         ),
-        routes: {
-          '/task-journey': (_) => const Scaffold(body: Text('journey')),
-        },
+        routes: {'/task-journey': (_) => const Scaffold(body: Text('journey'))},
       ),
     );
     await tester.pumpAndSettle();
@@ -171,33 +158,34 @@ void main() {
     expect(find.text('journey'), findsOneWidget);
   });
 
-  testWidgets('mark all read is enabled when unread rows are outside the page', (
-    tester,
-  ) async {
-    final readItem = AppNotification(
-      id: 'n1',
-      category: 'task_new',
-      title: 'Old quest',
-      readAt: DateTime.utc(2026, 11, 14),
-      createdAt: DateTime.utc(2026, 11, 14),
-    );
+  testWidgets(
+    'mark all read is enabled when unread rows are outside the page',
+    (tester) async {
+      final readItem = AppNotification(
+        id: 'n1',
+        category: 'task_new',
+        title: 'Old quest',
+        readAt: DateTime.utc(2026, 11, 14),
+        createdAt: DateTime.utc(2026, 11, 14),
+      );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: NotificationCenterScreen(
-          loader: () async =>
-              NotificationPage(items: [readItem], unreadCount: 1),
-          markAllRead: () async => 0,
+      await tester.pumpWidget(
+        MaterialApp(
+          home: NotificationCenterScreen(
+            loader: () async =>
+                NotificationPage(items: [readItem], unreadCount: 1),
+            markAllRead: () async => 0,
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    final button = tester.widget<TextButton>(
-      find.widgetWithText(TextButton, 'Mark all read'),
-    );
-    expect(button.onPressed, isNotNull);
-  });
+      final button = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, 'Mark all read'),
+      );
+      expect(button.onPressed, isNotNull);
+    },
+  );
 
   testWidgets('tapping a row navigates before mark-read completes', (
     tester,
@@ -214,13 +202,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: NotificationCenterScreen(
-          loader: () async =>
-              NotificationPage(items: [item], unreadCount: 1),
+          loader: () async => NotificationPage(items: [item], unreadCount: 1),
           markRead: (_) => completer.future,
         ),
-        routes: {
-          '/task-journey': (_) => const Scaffold(body: Text('journey')),
-        },
+        routes: {'/task-journey': (_) => const Scaffold(body: Text('journey'))},
       ),
     );
     await tester.pumpAndSettle();

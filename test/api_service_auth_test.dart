@@ -30,11 +30,13 @@ void main() {
           ),
         );
       },
-      () => MockClient((_) async => http.Response(
-            '{"code":"PERMISSION_DENIED","message":"You do not have access"}',
-            403,
-            headers: {'content-type': 'application/json'},
-          )),
+      () => MockClient(
+        (_) async => http.Response(
+          '{"code":"PERMISSION_DENIED","message":"You do not have access"}',
+          403,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
     );
 
     expect(loggedOut, isFalse);
@@ -90,11 +92,13 @@ void main() {
           throwsA(isA<ApiException>()),
         );
       },
-      () => MockClient((_) async => http.Response(
-            '{"code":"AUTH_INVALID_CREDENTIALS","message":"Invalid code"}',
-            401,
-            headers: {'content-type': 'application/json'},
-          )),
+      () => MockClient(
+        (_) async => http.Response(
+          '{"code":"AUTH_INVALID_CREDENTIALS","message":"Invalid code"}',
+          401,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
     );
 
     expect(refreshes, 0);

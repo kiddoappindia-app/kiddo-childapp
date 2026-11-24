@@ -67,7 +67,7 @@ class OnlineGamesScreen extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'These games are provided by third-party websites. '
-                    'Play them just for fun â€” KidDo points are awarded by the in-app games.',
+                    'Play them just for fun — KidDo points are awarded by the in-app games.',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: KidTokens.marigold700,
                       height: KidTokens.lineHeightNormal,

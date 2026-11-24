@@ -120,25 +120,24 @@ void main() {
         'archived',
       ]);
 
-      expect(
-        counts.active + counts.review + counts.done,
-        counts.total,
-      );
+      expect(counts.active + counts.review + counts.done, counts.total);
       expect(counts.countForGroup(TaskStatusGroups.archived), 1);
       expect(counts.countForGroup(TaskStatusGroups.all), counts.total);
     });
 
-    test('dashboard and task manager derive identical counts from one list',
-        () {
-      final statuses = ['todo', 'completed', 'approved', 'archived'];
-      final dashboard = TaskCounts.fromStatuses(statuses);
-      final taskManager = TaskCounts.fromStatuses(statuses);
+    test(
+      'dashboard and task manager derive identical counts from one list',
+      () {
+        final statuses = ['todo', 'completed', 'approved', 'archived'];
+        final dashboard = TaskCounts.fromStatuses(statuses);
+        final taskManager = TaskCounts.fromStatuses(statuses);
 
-      expect(dashboard.total, taskManager.total);
-      expect(dashboard.active, taskManager.active);
-      expect(dashboard.review, taskManager.review);
-      expect(dashboard.done, taskManager.done);
-    });
+        expect(dashboard.total, taskManager.total);
+        expect(dashboard.active, taskManager.active);
+        expect(dashboard.review, taskManager.review);
+        expect(dashboard.done, taskManager.done);
+      },
+    );
 
     test('matchesGroup keeps archived out of the all filter', () {
       final counts = TaskCounts.empty;
@@ -151,13 +150,13 @@ void main() {
   group('Task model', () {
     test('exposes canonical buckets from raw payloads', () {
       Task task(String status) => Task.fromJson({
-            '_id': 'task-1',
-            'title': 'Demo',
-            'description': '',
-            'category': 'Chores',
-            'points': 10,
-            'status': status,
-          });
+        '_id': 'task-1',
+        'title': 'Demo',
+        'description': '',
+        'category': 'Chores',
+        'points': 10,
+        'status': status,
+      });
 
       expect(task('todo').isActive, isTrue);
       expect(task('todo').isPending, isTrue);
@@ -220,12 +219,18 @@ void main() {
     });
 
     test('shifting days crosses month and year boundaries', () {
-      expect(TaskDateKey.of(TaskDateKey.addDays(DateTime(2026, 10, 31), 1)),
-          '2026-11-01');
-      expect(TaskDateKey.of(TaskDateKey.addDays(DateTime(2026, 12, 31), 1)),
-          '2027-01-01');
-      expect(TaskDateKey.of(TaskDateKey.addDays(DateTime(2026, 1, 1), -1)),
-          '2025-12-31');
+      expect(
+        TaskDateKey.of(TaskDateKey.addDays(DateTime(2026, 10, 31), 1)),
+        '2026-11-01',
+      );
+      expect(
+        TaskDateKey.of(TaskDateKey.addDays(DateTime(2026, 12, 31), 1)),
+        '2027-01-01',
+      );
+      expect(
+        TaskDateKey.of(TaskDateKey.addDays(DateTime(2026, 1, 1), -1)),
+        '2025-12-31',
+      );
     });
 
     test('friendly labels use whole-day differences', () {

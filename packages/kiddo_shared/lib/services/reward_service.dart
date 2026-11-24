@@ -60,7 +60,7 @@ class RewardService {
   // Reward Events
   // ---------------------------------------------------------------------------
 
-  /// Log a reward event (idempotent Ã¢â‚¬â€ backend deduplicates by sourceId + action)
+  /// Log a reward event (idempotent — backend deduplicates by sourceId + action)
   static Future<RewardEvent> logEvent({
     required String childId,
     required String action,
@@ -187,7 +187,7 @@ class RewardService {
   }
 
   // ---------------------------------------------------------------------------
-  // Gift flows (parent Ã¢â€ â€™ child, teacher Ã¢â€ â€™ child, admin Ã¢â€ â€™ child)
+  // Gift flows (parent → child, teacher → child, admin → child)
   // ---------------------------------------------------------------------------
 
   /// Gift reward points to a child (parent/teacher/admin only).
@@ -305,7 +305,7 @@ class RewardService {
     return Wallet.fromJson(data);
   }
 
-  /// Adjust wallet balance (admin only Ã¢â‚¬â€ for corrections).
+  /// Adjust wallet balance (admin only — for corrections).
   static Future<Wallet> adjustWallet({
     required String childId,
     int? rewardPointsDelta,

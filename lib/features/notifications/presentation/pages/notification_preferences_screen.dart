@@ -77,11 +77,11 @@ class _NotificationPreferencesScreenState
       } else {
         setState(() => _loading = false);
       }
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not load your saved preferences: $e';
+        _error = 'Could not load your saved preferences. Please try again.';
       });
     }
   }
@@ -99,12 +99,14 @@ class _NotificationPreferencesScreenState
           'preferences': {key: value},
         },
       );
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() => _localPrefs[key] = !value);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not save "$key": $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save your preference. Please try again.'),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -112,7 +112,7 @@ class _EventParticipationScreenState extends State<EventParticipationScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           const Text(
-                            'Ã°Å¸Å½â€°',
+                            '🎉',
                             style: TextStyle(fontSize: 64),
                           ),
                           const SizedBox(height: 16),

@@ -34,7 +34,7 @@ class _AchievementsV2ScreenState extends State<AchievementsV2Screen> {
       body: Consumer<ChildAchievementProvider>(
         builder: (context, provider, _) {
           if (provider.loading) {
-            return const QuestLoading(message: 'Gathering your trophiesâ€¦');
+            return const QuestLoading(message: 'Gathering your trophies…');
           }
           if (provider.error != null) {
             return Padding(
@@ -305,7 +305,7 @@ class _AchievementsV2ScreenState extends State<AchievementsV2Screen> {
               ),
               const SizedBox(height: KidTokens.space2),
               Text(
-                '+${achievement.definition?.rewardCoins ?? 0} coins Â· '
+                '+${achievement.definition?.rewardCoins ?? 0} coins · '
                 '+${achievement.definition?.rewardXp ?? 0} XP',
                 style: Theme.of(
                   context,

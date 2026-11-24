@@ -70,7 +70,7 @@ class _QuestMapScreenState extends State<QuestMapScreen> {
         ],
       ),
       body: _loading
-          ? const QuestLoading(message: 'Drawing the quest mapâ€¦')
+          ? const QuestLoading(message: 'Drawing the quest map…')
           : _tasks.isEmpty
           ? Padding(
               padding: const EdgeInsets.all(KidTokens.space4),

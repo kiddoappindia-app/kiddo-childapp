@@ -105,7 +105,7 @@ class _VirtualHomeScreenState extends State<VirtualHomeScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text('Ã°Å¸ÂÂ ', style: TextStyle(fontSize: 64)),
+          const Text('🏠', style: TextStyle(fontSize: 64)),
           const SizedBox(height: 16),
           const Text(
             'No home yet!',
@@ -139,10 +139,10 @@ class _VirtualHomeScreenState extends State<VirtualHomeScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _homeStat('Ã°Å¸ÂÂ ', '${_home!.rooms.length}', 'Rooms'),
-              _homeStat('Ã°Å¸Âªâ€˜', '${_home!.totalFurniture}', 'Furniture'),
-              _homeStat('Ã¢Â­Â', '${_home!.totalDecorations}', 'Decorations'),
-              _homeStat('Ã°Å¸â€œÅ ', '${_home!.styleScore}', 'Style'),
+              _homeStat('🏠', '${_home!.rooms.length}', 'Rooms'),
+              _homeStat('🪑', '${_home!.totalFurniture}', 'Furniture'),
+              _homeStat('⭐', '${_home!.totalDecorations}', 'Decorations'),
+              _homeStat('📊', '${_home!.styleScore}', 'Style'),
             ],
           ),
         ),
@@ -224,7 +224,7 @@ class _VirtualHomeScreenState extends State<VirtualHomeScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Text(
-                      'Ã°Å¸â€â€™',
+                      '🔒',
                       style: TextStyle(fontSize: 12),
                     ),
                   ),
