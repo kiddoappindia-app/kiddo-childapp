@@ -6,6 +6,8 @@ class MotionButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final double radius;
   final EdgeInsets padding;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
 
   const MotionButton({
     super.key,
@@ -13,6 +15,8 @@ class MotionButton extends StatefulWidget {
     this.onPressed,
     this.radius = 14.0,
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    this.backgroundColor,
+    this.foregroundColor,
   });
 
   @override
@@ -25,6 +29,7 @@ class MotionButtonState extends State<MotionButton>
   bool _pressed = false;
 
   void _onTapDown(_) {
+    if (widget.onPressed == null) return;
     setState(() {
       _scale = 0.96;
       _pressed = true;
@@ -32,6 +37,7 @@ class MotionButtonState extends State<MotionButton>
   }
 
   void _onTapUp(_) {
+    if (widget.onPressed == null) return;
     setState(() {
       _scale = 1.0;
       _pressed = false;
@@ -48,6 +54,11 @@ class MotionButtonState extends State<MotionButton>
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final enabled = widget.onPressed != null;
+    final background = widget.backgroundColor ?? scheme.primary;
+    final foreground = widget.foregroundColor ?? scheme.onPrimary;
+
     return GestureDetector(
       onTapDown: _onTapDown,
       onTapUp: _onTapUp,
@@ -58,7 +69,7 @@ class MotionButtonState extends State<MotionButton>
         transform: Matrix4.identity()
           ..scaleByDouble(_scale, _scale, _scale, 1.0),
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primary,
+          color: enabled ? background : background.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(widget.radius),
           boxShadow: _pressed
               ? [
@@ -77,7 +88,12 @@ class MotionButtonState extends State<MotionButton>
                 ],
         ),
         padding: widget.padding,
-        child: Center(child: widget.child),
+        child: Center(
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: foreground),
+            child: widget.child,
+          ),
+        ),
       ),
     );
   }

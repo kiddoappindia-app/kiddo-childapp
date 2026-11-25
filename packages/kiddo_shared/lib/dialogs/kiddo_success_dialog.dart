@@ -8,6 +8,7 @@ class KidDoSuccessDialog extends StatelessWidget {
   final String title;
   final String message;
   final int? points;
+  final int? level;
   final VoidCallback? onPrimaryAction;
   final String primaryActionLabel;
   final VoidCallback? onSecondaryAction;
@@ -19,6 +20,7 @@ class KidDoSuccessDialog extends StatelessWidget {
     required this.title,
     required this.message,
     this.points,
+    this.level,
     this.onPrimaryAction,
     this.primaryActionLabel = 'AWESOME',
     this.onSecondaryAction,
@@ -31,6 +33,7 @@ class KidDoSuccessDialog extends StatelessWidget {
     required String title,
     required String message,
     int? points,
+    int? level,
     VoidCallback? onPrimaryAction,
     String primaryActionLabel = 'AWESOME',
     VoidCallback? onSecondaryAction,
@@ -44,6 +47,7 @@ class KidDoSuccessDialog extends StatelessWidget {
         title: title,
         message: message,
         points: points,
+        level: level,
         onPrimaryAction: onPrimaryAction,
         primaryActionLabel: primaryActionLabel,
         onSecondaryAction: onSecondaryAction,
@@ -58,6 +62,7 @@ class KidDoSuccessDialog extends StatelessWidget {
     required String title,
     required String message,
     int? points,
+    int? level,
     String primaryActionLabel = 'AWESOME',
     String? secondaryActionLabel,
     bool isLoss = false,
@@ -66,6 +71,7 @@ class KidDoSuccessDialog extends StatelessWidget {
       title: title,
       message: message,
       points: points,
+      level: level,
       primaryActionLabel: primaryActionLabel,
       secondaryActionLabel: secondaryActionLabel,
       isLoss: isLoss,
@@ -132,12 +138,55 @@ class KidDoSuccessDialog extends StatelessWidget {
                         children: [
                           const Icon(Icons.stars_rounded, color: Color(0xFFF3C44C), size: 24),
                           const SizedBox(width: 8),
-                          Text(
-                            '+$points POINTS',
-                            style: const TextStyle(
-                              color: Color(0xFFF3C44C),
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '+$points POINTS',
+                                style: const TextStyle(
+                                  color: Color(0xFFF3C44C),
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (level != null && level! > 0) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.18),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.military_tech_rounded,
+                            color: Color(0xFFF3C44C),
+                            size: 20,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'LEVEL $level',
+                                style: const TextStyle(
+                                  color: Color(0xFFF3C44C),
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1,
+                                ),
+                              ),
                             ),
                           ),
                         ],

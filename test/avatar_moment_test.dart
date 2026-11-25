@@ -13,6 +13,7 @@ void main() {
   Widget host(
     AvatarMomentKind kind, {
     int points = 0,
+    int? level,
     VoidCallback? onSecondary,
   }) {
     return MaterialApp(
@@ -23,6 +24,7 @@ void main() {
           title: 'Quest complete!',
           message: 'Nice work.',
           points: points,
+          level: level,
           onClose: () {},
           primaryLabel: 'Home',
           secondaryLabel: 'Play again',
@@ -39,6 +41,13 @@ void main() {
     final avatar = tester.widget<PlushAvatarView>(find.byType(PlushAvatarView));
     expect(avatar.pose, PlushPose.celebrate);
     expect(avatar.expression, PlushExpression.joy);
+  });
+
+  testWidgets('a win moment shows the new level', (tester) async {
+    await tester.pumpWidget(host(AvatarMomentKind.win, points: 20, level: 5));
+    expect(find.text('+20 XP'), findsOneWidget);
+    expect(find.text('LEVEL 5'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a loss moment comforts without points', (tester) async {

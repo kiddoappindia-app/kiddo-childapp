@@ -7,6 +7,7 @@ import 'package:kiddo_shared/dialogs/kiddo_success_dialog.dart';
 import 'package:kiddo_shared/widgets/kiddo_background.dart';
 import 'package:kiddo_shared/widgets/kiddo_glass_card.dart';
 import 'package:kiddo_child/features/rewards/presentation/controllers/wallet_provider.dart';
+import 'package:kiddo_child/features/gamification/presentation/controllers/gamification_provider.dart';
 import 'package:kiddo_shared/theme/tokens.generated.dart';
 
 class MemoryMatchScreen extends StatefulWidget {
@@ -86,6 +87,12 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
       final response_ = response ?? <String, dynamic>{};
       final pointsAwarded = response_['pointsAwarded'] ?? 0;
       final awarded = response_['awarded'] == true;
+      final levelRaw = response_['level'];
+      final level = levelRaw is num ? levelRaw.toInt() : null;
+
+      // Completing a round advances the profile level; refresh the dashboard
+      // card so the new level is visible on the way back.
+      context.read<GamificationProvider>().fetchProgress();
 
       KidDoSuccessDialog.show(
         context,
@@ -94,6 +101,7 @@ class _MemoryMatchScreenState extends State<MemoryMatchScreen> {
             ? 'Great job! You found all the matches.'
             : 'Board cleared! You have already claimed a reward recently.',
         points: pointsAwarded,
+        level: level,
         primaryActionLabel: 'AWESOME',
         onPrimaryAction: () => Navigator.pop(context),
       );

@@ -13,6 +13,7 @@ import 'package:kiddo_shared/services/logger.dart';
 import 'package:kiddo_child/features/avatar/presentation/widgets/avatar_moment.dart';
 import 'package:kiddo_child/features/rewards/presentation/controllers/wallet_provider.dart';
 import 'package:kiddo_child/features/auth/presentation/controllers/auth_provider.dart';
+import 'package:kiddo_child/features/gamification/presentation/controllers/gamification_provider.dart';
 import 'package:kiddo_shared/animations/reward_explosion.dart';
 import 'package:kiddo_shared/theme/tokens.generated.dart';
 
@@ -312,7 +313,12 @@ class _ChessScreenState extends State<ChessScreen> {
       if (!mounted) return;
       final rawPoints = response?['pointsAwarded'];
       final awarded = rawPoints is num ? rawPoints.toInt() : 0;
-      _showVictoryDialog(awarded, result: result);
+      final rawLevel = response?['level'];
+      final level = rawLevel is num ? rawLevel.toInt() : null;
+      // Completing a match advances the profile level; refresh the dashboard
+      // card so the new level is visible on the way back.
+      context.read<GamificationProvider>().fetchProgress();
+      _showVictoryDialog(awarded, result: result, level: level);
     } catch (error) {
       Logger.error('Failed to claim chess reward: $error');
       // Never show points the server did not confirm.
@@ -322,7 +328,7 @@ class _ChessScreenState extends State<ChessScreen> {
     }
   }
 
-  void _showVictoryDialog(int points, {required String result}) {
+  void _showVictoryDialog(int points, {required String result, int? level}) {
     final kind = result == 'win'
         ? AvatarMomentKind.win
         : result == 'draw'
@@ -346,6 +352,7 @@ class _ChessScreenState extends State<ChessScreen> {
         title: title,
         message: message,
         points: points,
+        level: level,
         primaryLabel: 'Home',
         onPrimary: () => Navigator.popUntil(context, (route) => route.isFirst),
         secondaryLabel: 'Play again',

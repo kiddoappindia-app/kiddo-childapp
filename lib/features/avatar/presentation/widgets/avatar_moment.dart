@@ -18,6 +18,7 @@ Future<void> showAvatarMoment(
   required String title,
   required String message,
   int points = 0,
+  int? level,
   String? primaryLabel,
   VoidCallback? onPrimary,
   String? secondaryLabel,
@@ -42,6 +43,7 @@ Future<void> showAvatarMoment(
         title: title,
         message: message,
         points: points,
+        level: level,
         primaryLabel: primaryLabel,
         onPrimary: onPrimary,
         secondaryLabel: secondaryLabel,
@@ -74,6 +76,7 @@ class AvatarMomentView extends StatelessWidget {
     required this.message,
     required this.onClose,
     this.points = 0,
+    this.level,
     this.primaryLabel,
     this.onPrimary,
     this.secondaryLabel,
@@ -86,6 +89,7 @@ class AvatarMomentView extends StatelessWidget {
   final String message;
   final VoidCallback onClose;
   final int points;
+  final int? level;
   final String? primaryLabel;
   final VoidCallback? onPrimary;
   final String? secondaryLabel;
@@ -212,6 +216,28 @@ class AvatarMomentView extends StatelessWidget {
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: KidTokens.marigold700,
+                      ),
+                    ),
+                  ),
+                ],
+                if (level != null && level! > 0) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: KidTokens.surfaceSky,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Text(
+                      'LEVEL $level',
+                      style: const TextStyle(
+                        fontFamily: KidTokens.fontDisplay,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: KidTokens.sky700,
                       ),
                     ),
                   ),
