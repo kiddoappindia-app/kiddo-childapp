@@ -22,19 +22,8 @@ jobs:
       - name: Flutter Dependencies
         run: flutter pub get
 
-      - name: Install Apple Certificate
-        uses: nickwph/apple-build-certificate-action@v1
-        with:
-          certificate-base64: ${{ secrets.P12_CERTIFICATE }}
-          certificate-password: ${{ secrets.P12_PASSWORD }}
-
-      - name: Install Provisioning Profile
-        uses: nickwph/apple-provisioning-profile-action@v1
-        with:
-          profile-base64: ${{ secrets.PROVISIONING_PROFILE }}
-
       - name: Build iOS
-        run: flutter build ios --release
+        run: flutter build ios --release --no-codesign
 
       - name: Package IPA
         run: |
