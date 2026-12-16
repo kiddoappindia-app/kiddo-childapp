@@ -66,6 +66,24 @@ android {
             }
         }
     }
+
+    // Release channels: the same codebase builds two installable apps.
+    // NO versionNameSuffix on either flavor — both channels share the
+    // pubspec version so the in-app updater compares them correctly.
+    flavorDimensions += "channel"
+    productFlavors {
+        create("normal") {
+            dimension = "channel"
+            // The published channel; keeps the current package id and label.
+            resValue("string", "app_name", "KidDo!")
+        }
+        create("beta") {
+            dimension = "channel"
+            // Side-by-side install (kiddoapp.in.child.beta) under its own name.
+            applicationIdSuffix = ".beta"
+            resValue("string", "app_name", "KidDo! Beta")
+        }
+    }
 }
 
 kotlin {
