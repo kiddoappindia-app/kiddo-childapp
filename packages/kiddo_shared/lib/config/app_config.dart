@@ -16,6 +16,13 @@ class AppConfig {
     return env == 'production' || env == 'prod';
   }
 
+  /// Release channel this build belongs to: `normal` or `beta`.
+  /// Set at build time: flutter build apk --dart-define=APP_CHANNEL=beta
+  static const String channel = String.fromEnvironment(
+    'APP_CHANNEL',
+    defaultValue: 'normal',
+  );
+
   /// API base URL. Read from .env with compile-time override and sensible defaults.
   /// Override at build time: flutter run --dart-define=API_BASE_URL=https://...
   static String get apiBaseUrl {

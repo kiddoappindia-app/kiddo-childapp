@@ -104,17 +104,28 @@ class AppReleaseManifest {
   final String? generatedAt;
   final Map<String, AppRelease> releases;
 
-  factory AppReleaseManifest.fromJson(Map<String, dynamic> json) {
+  factory AppReleaseManifest.fromJson(
+    Map<String, dynamic> json, {
+    String? channel,
+  }) {
     final apps = json['apps'];
     final releases = <String, AppRelease>{};
 
     if (apps is Map) {
       apps.forEach((key, value) {
         if (value is Map) {
-          releases['$key'] = AppRelease.fromJson(
-            '$key',
-            Map<String, dynamic>.from(value),
-          );
+          final entry = Map<String, dynamic>.from(value);
+          final channels = entry['channels'];
+          final channelEntry = channel == null || channels is! Map
+              ? null
+              : channels[channel];
+          if (channelEntry is Map) {
+            final sub = Map<String, dynamic>.from(channelEntry);
+            sub['label'] ??= entry['label'];
+            releases['$key'] = AppRelease.fromJson('$key', sub);
+          } else {
+            releases['$key'] = AppRelease.fromJson('$key', entry);
+          }
         }
       });
     }

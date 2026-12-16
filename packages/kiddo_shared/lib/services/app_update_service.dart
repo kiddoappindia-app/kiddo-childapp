@@ -74,6 +74,7 @@ class AppUpdateService {
 
       final manifest = AppReleaseManifest.fromJson(
         jsonDecode(response.body) as Map<String, dynamic>,
+        channel: AppConfig.channel,
       );
       final release = manifest.releaseFor(appId);
       if (release == null || release.downloadUrl.isEmpty) return null;
