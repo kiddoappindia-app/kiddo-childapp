@@ -35,7 +35,7 @@ class AppConfig {
     if (envUrl != null && envUrl.isNotEmpty) return envUrl;
 
     // 3. Environment-based defaults
-    return 'https://kiddo-backend-950978285173.asia-south1.run.app/api/v1';
+    return 'https://api.kiddoapp.in/api/v1';
   }
 
   /// WebSocket URL. Derived from API base URL or overridden via .env.
