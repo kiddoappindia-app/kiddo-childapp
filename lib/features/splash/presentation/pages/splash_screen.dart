@@ -17,11 +17,10 @@ const Color _splashBackground = Color(0xFFFCFBF8);
 
 /// Full-screen animated brand splash.
 ///
-/// Plays the bundled KidDo intro once, with its soundtrack, then hands off to
-/// the login or dashboard route. The previous animated logo doubles as the
-/// loading state and as a fallback when video cannot start (unsupported codec,
-/// web autoplay policy, test environment), so startup never sticks on a blank
-/// screen.
+/// Plays the bundled KidDo intro silently, then hands off to the login or
+/// dashboard route. The previous animated logo doubles as the loading state
+/// and as a fallback when video cannot start (unsupported codec, web autoplay
+/// policy, test environment), so startup never sticks on a blank screen.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -66,9 +65,8 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _startVideo() async {
     final controller = VideoPlayerController.asset(
       SplashScreen.videoAsset,
-      // The intro soundtrack is part of the brand moment. Let it take audio
-      // focus instead of mixing with music that may already be playing.
-      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: false),
+      // Startup stays silent and does not interrupt audio already playing.
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
     );
     _video = controller;
 
@@ -76,7 +74,7 @@ class _SplashScreenState extends State<SplashScreen> {
       await controller.initialize();
       if (!mounted) return;
 
-      await controller.setVolume(1);
+      await controller.setVolume(0);
       await controller.setLooping(false);
       controller.addListener(_handleVideoValue);
       await controller.play();

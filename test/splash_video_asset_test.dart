@@ -22,14 +22,14 @@ void main() {
     );
   });
 
-  test('the splash video carries an AAC audio track', () {
+  test('the splash video ships without an audio track', () {
     final bytes = File(SplashScreen.videoAsset).readAsBytesSync();
     final atoms = latin1.decode(bytes, allowInvalid: true);
 
     expect(
-      atoms.contains('soun') && atoms.contains('mp4a'),
-      isTrue,
-      reason: 'the splash intro must include its soundtrack',
+      atoms.contains('soun') || atoms.contains('mp4a'),
+      isFalse,
+      reason: 'the startup splash must stay silent',
     );
   });
 }
