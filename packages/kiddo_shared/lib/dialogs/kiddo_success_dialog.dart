@@ -89,17 +89,29 @@ class KidDoSuccessDialog extends StatelessWidget {
     final gender = user?.gender ?? 'male';
     final avatarId = gender == 'female' ? 'real-girl' : 'real-boy';
 
+    final semanticParts = <String>[
+      title,
+      message,
+      if (points != null && points! > 0) '+$points points',
+      if (level != null && level! > 0) 'Level $level',
+    ];
+
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Stack(
-        alignment: Alignment.topCenter,
-        children: [
-          Container(
-            margin: const EdgeInsets.only(top: 60),
-            child: KidDoGlassCard(
-              padding: const EdgeInsets.fromLTRB(24, 80, 24, 24),
-              child: Column(
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        label: semanticParts.join('. '),
+        child: Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            Container(
+              margin: const EdgeInsets.only(top: 60),
+              child: KidDoGlassCard(
+                padding: const EdgeInsets.fromLTRB(24, 80, 24, 24),
+                color: const Color(0xFF1E293B),
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
@@ -263,7 +275,8 @@ class KidDoSuccessDialog extends StatelessWidget {
               ),
             ),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }

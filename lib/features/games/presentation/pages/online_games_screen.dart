@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:kiddo_child/core/constants/online_games.dart';
@@ -8,6 +9,41 @@ class OnlineGamesScreen extends StatelessWidget {
   const OnlineGamesScreen({super.key});
 
   void _openGame(BuildContext context, OnlineGame game) {
+    if (kIsWeb) {
+      // webview_flutter has no Flutter-web implementation. Pushing the player
+      // there left a blank grey screen with no way back, so explain instead.
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(game.title),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Browser games open inside the KidDo phone or tablet app. '
+                  'On the web, try Chess, Memory, Math Blitz or Pattern Tap '
+                  'to earn points.',
+                ),
+                const SizedBox(height: 12),
+                SelectableText(
+                  game.url,
+                  style: Theme.of(dialogContext).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Got it'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => OnlineGamePlayerScreen(game: game)),
     );
@@ -42,7 +78,9 @@ class OnlineGamesScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'These free games open inside the app so play stays simple and focused.',
+                  kIsWeb
+                      ? 'Browser games open inside the KidDo phone or tablet app. In-app games here earn points.'
+                      : 'These free games open inside the app so play stays simple and focused.',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: KidTokens.inkMuted,
                     height: KidTokens.lineHeightNormal,
@@ -79,9 +117,11 @@ class OnlineGamesScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: KidTokens.space5),
-          const QuestSectionTitle(
+          QuestSectionTitle(
             title: 'Pick a browser game',
-            subtitle: 'Opens inside a safe KidDo frame.',
+            subtitle: kIsWeb
+                ? 'Opens in the KidDo mobile app. In-app games work on the web.'
+                : 'Opens inside a safe KidDo frame.',
           ),
           const SizedBox(height: KidTokens.space3),
           for (final game in OnlineGamesCatalog.games)

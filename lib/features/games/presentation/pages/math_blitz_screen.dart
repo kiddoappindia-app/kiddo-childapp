@@ -135,9 +135,18 @@ class _MathBlitzScreenState extends State<MathBlitzScreen> {
       final levelRaw = response_['level'];
       final level = levelRaw is num ? levelRaw.toInt() : null;
       final isLoss = _score < 3;
+      var cooldownHint = 'Come back later for more rewards!';
+      final cooldownRaw = response_['cooldownEndsAt'];
+      if (cooldownRaw is String && cooldownRaw.isNotEmpty) {
+        final endsAt = DateTime.tryParse(cooldownRaw)?.toLocal();
+        if (endsAt != null) {
+          final hh = endsAt.hour.toString().padLeft(2, '0');
+          final mm = endsAt.minute.toString().padLeft(2, '0');
+          cooldownHint = 'Next reward unlocks at $hh:$mm.';
+        }
+      }
 
-      // Completing a round advances the profile level; refresh the dashboard
-      // card so the new level is visible on the way back.
+      // Refresh the dashboard card so new points/XP/level show on the way back.
       context.read<GamificationProvider>().fetchProgress();
 
       KidDoSuccessDialog.show(
@@ -147,7 +156,7 @@ class _MathBlitzScreenState extends State<MathBlitzScreen> {
             ? 'You got $_score/$_questionCount correct. Keep practicing to earn more points!'
             : (awarded
                   ? 'Excellent work! You scored $_score/$_questionCount.'
-                  : 'Great job! You scored $_score/$_questionCount. Come back later for more rewards!'),
+                  : 'Great job! You scored $_score/$_questionCount. $cooldownHint'),
         points: pointsAwarded,
         level: level,
         isLoss: isLoss,

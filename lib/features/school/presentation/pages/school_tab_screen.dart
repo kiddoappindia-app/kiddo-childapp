@@ -30,6 +30,14 @@ class _SchoolTabScreenState extends State<SchoolTabScreen> {
       classId: auth.user?.classId,
     );
     if (!mounted) return;
+    final user = auth.user;
+    if (user?.teacherId == null || user?.classId == null) {
+      // Children without a class teacher skip the optional lookup instead of
+      // firing a 404 on every visit to the School tab.
+      context.read<SchoolProvider>().clearTeacherInfo();
+      if (mounted) setState(() => _teacherInfo = null);
+      return;
+    }
     final provider = context.read<SchoolProvider>();
     await provider.fetchTeacherInfo();
     if (mounted) setState(() => _teacherInfo = provider.teacherInfo);

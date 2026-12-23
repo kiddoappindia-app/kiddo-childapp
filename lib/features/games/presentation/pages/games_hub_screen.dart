@@ -53,7 +53,7 @@ class GamesHubBody extends StatelessWidget {
                 runSpacing: KidTokens.space2,
                 children: [
                   const QuestBadge(
-                    label: 'Play of the day',
+                    label: 'Your points',
                     icon: Icons.auto_awesome_rounded,
                     color: KidTokens.sky700,
                     background: KidTokens.card,
@@ -77,7 +77,7 @@ class GamesHubBody extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'Every game sharpens a different skill. Beat your best score to earn points.',
+                'Quick games earn KidDo points. Each game pays out once every 3 hours.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: KidTokens.inkMuted,
                   height: KidTokens.lineHeightNormal,

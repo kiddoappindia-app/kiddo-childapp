@@ -190,6 +190,12 @@ class SchoolProvider extends ChangeNotifier {
     }
   }
 
+  void clearTeacherInfo() {
+    if (_teacherInfo == null) return;
+    _teacherInfo = null;
+    notifyListeners();
+  }
+
   Future<void> fetchTeacherInfo() async {
     try {
       _teacherInfo = await SchoolRepository.fetchTeacherInfo();

@@ -158,22 +158,14 @@ class _NotificationPreferencesScreenState
                 const _SectionHeader(title: 'Task & Reward Alerts'),
                 _buildSwitch('Task Alerts', 'taskAlerts'),
                 _buildSwitch('Reward Alerts', 'rewardAlerts'),
-                _buildSwitch('Conversion Alerts', 'conversionAlerts'),
-                _buildSwitch('Purchase Alerts', 'purchaseAlerts'),
-                _buildSwitch('Gift Alerts', 'giftAlerts'),
-                _buildSwitch('Campaign Alerts', 'campaignAlerts'),
-                const _SectionHeader(title: 'Summary & Reminders'),
-                _buildSwitch('Weekly Summary', 'weeklySummary'),
+                const _SectionHeader(title: 'Reminders'),
                 _buildSwitch('Reminder Notifications', 'reminderNotifications'),
                 _buildSwitch('Quiet Hours', 'quietHours'),
-                _buildSwitch('WhatsApp Summary', 'whatsappSummary'),
-                _buildSwitch('Email Summary', 'emailSummary'),
                 const Padding(
                   padding: EdgeInsets.all(KidTokens.space4),
                   child: Text(
-                    'Preferences are saved to your KidDo account. WhatsApp and '
-                    'email summaries are only sent when your parent has added '
-                    'contact details.',
+                    'Preferences are saved to your KidDo account. Purchase, '
+                    'summary and contact alerts are managed by your parent.',
                     style: TextStyle(
                       fontSize: KidTokens.fontSizeXs,
                       color: KidTokens.inkMuted,

@@ -66,7 +66,8 @@ class _InventoryScreenState extends State<InventoryScreen>
           QuestEmptyState(
             icon: Icons.inventory_2_rounded,
             title: 'No items yet',
-            message: 'Visit the Reward Store to buy items!',
+            message:
+                'Open the Avatar Studio to see shop items and dress up your look.',
           ),
         ],
       );
