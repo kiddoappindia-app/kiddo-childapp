@@ -6,10 +6,10 @@ import 'package:kiddo_shared/theme/tokens.generated.dart';
 import 'quest_friendly_copy.dart';
 import 'quest_task_style.dart';
 
-/// A single quest ticket on the child home screen.
+/// A compact quest row on the child home screen.
 ///
-/// Keeps only the useful information a kid needs: a friendly title, one short
-/// line, useful badges (photo, recurring, due) and one clear action.
+/// Keeps only the useful information a kid needs: a friendly title, useful
+/// badges (points, photo, recurring, due) and one clear action.
 class QuestCard extends StatelessWidget {
   const QuestCard({
     super.key,
@@ -55,8 +55,8 @@ class QuestCard extends StatelessWidget {
           children: [
             Positioned(
               left: 0,
-              top: 14,
-              bottom: 14,
+              top: 12,
+              bottom: 12,
               child: Container(
                 width: 3,
                 decoration: BoxDecoration(
@@ -69,20 +69,19 @@ class QuestCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                KidTokens.space4,
                 KidTokens.space3,
-                KidTokens.space4,
+                KidTokens.space2 + 2,
                 KidTokens.space3,
+                KidTokens.space2 + 2,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
-                        width: 40,
-                        height: 40,
+                        width: 34,
+                        height: 34,
                         decoration: BoxDecoration(
                           color: softSurface,
                           borderRadius: BorderRadius.circular(
@@ -92,43 +91,32 @@ class QuestCard extends StatelessWidget {
                         child: Icon(
                           categoryIcon,
                           color: strongAccent,
-                          size: 22,
+                          size: 19,
                         ),
                       ),
-                      const SizedBox(width: KidTokens.space3),
+                      const SizedBox(width: KidTokens.space2),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              copy.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: KidTokens.midnight,
-                                fontWeight: FontWeight.w800,
-                                height: KidTokens.lineHeightSnug,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              copy.subtitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: KidTokens.inkMuted,
-                                height: KidTokens.lineHeightNormal,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          copy.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: KidTokens.midnight,
+                            fontWeight: FontWeight.w800,
+                            height: KidTokens.lineHeightSnug,
+                          ),
                         ),
                       ),
+                      if (task.isActive) ...[
+                        const SizedBox(width: KidTokens.space2),
+                        _buildActionButton(theme),
+                      ],
                     ],
                   ),
-                  const SizedBox(height: KidTokens.space3),
+                  const SizedBox(height: KidTokens.space2),
                   Wrap(
-                    spacing: KidTokens.space2,
-                    runSpacing: KidTokens.space2,
+                    spacing: 6,
+                    runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       _MetaChip(
@@ -182,10 +170,22 @@ class QuestCard extends StatelessWidget {
                           color: KidTokens.marigold700,
                           background: KidTokens.surfaceMarigold,
                         ),
+                      if (!task.isActive) _buildStatusPill(theme),
                     ],
                   ),
-                  const SizedBox(height: KidTokens.space3),
-                  _buildActionRow(context, theme, accent),
+                  if (task.isActive && QuestTaskStyle.isRejected(task))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        QuestBoardCopy.rejectedHint,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: KidTokens.coral700,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -195,99 +195,74 @@ class QuestCard extends StatelessWidget {
     );
   }
 
-  Widget _buildActionRow(BuildContext context, ThemeData theme, Color accent) {
-    if (task.isActive) {
-      final foreground = QuestTaskStyle.foregroundOn(accent);
-      final label = completing
-          ? QuestBoardCopy.completingQuest
-          : task.requiresPhoto
-          ? QuestBoardCopy.homeTakePhoto
-          : QuestBoardCopy.completeQuest;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (QuestTaskStyle.isRejected(task))
-            Padding(
-              padding: const EdgeInsets.only(bottom: KidTokens.space2),
-              child: Text(
-                QuestBoardCopy.rejectedHint,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: KidTokens.coral700,
-                  fontWeight: FontWeight.w700,
-                ),
+  Widget _buildActionButton(ThemeData theme) {
+    final background = QuestTaskStyle.softSurfaceForTask(task);
+    final foreground = QuestTaskStyle.strongAccentForTask(task);
+    final label = completing
+        ? QuestBoardCopy.completingQuest
+        : task.requiresPhoto
+        ? QuestBoardCopy.homeTakePhoto
+        : QuestBoardCopy.completeQuest;
+    return FilledButton.icon(
+      onPressed: completing ? null : onComplete,
+      style: FilledButton.styleFrom(
+        backgroundColor: background,
+        foregroundColor: foreground,
+        disabledBackgroundColor: KidTokens.cloud200,
+        disabledForegroundColor: KidTokens.inkMuted,
+        minimumSize: const Size(0, 38),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        textStyle: theme.textTheme.labelMedium?.copyWith(
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      icon: completing
+          ? const SizedBox(
+              width: 13,
+              height: 13,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: KidTokens.inkMuted,
               ),
+            )
+          : Icon(
+              task.requiresPhoto
+                  ? Icons.photo_camera_rounded
+                  : Icons.check_rounded,
+              size: 16,
             ),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: completing ? null : onComplete,
-              style: FilledButton.styleFrom(
-                backgroundColor: accent,
-                foregroundColor: foreground,
-                disabledBackgroundColor: KidTokens.cloud200,
-                disabledForegroundColor: KidTokens.inkMuted,
-                minimumSize: const Size(0, 44),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: KidTokens.space4,
-                  vertical: KidTokens.space1,
-                ),
-                textStyle: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              icon: completing
-                  ? SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: KidTokens.inkMuted,
-                      ),
-                    )
-                  : Icon(
-                      task.requiresPhoto
-                          ? Icons.photo_camera_rounded
-                          : Icons.check_rounded,
-                      size: 17,
-                    ),
-              label: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
-            ),
-          ),
-        ],
-      );
-    }
+      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    );
+  }
 
+  Widget _buildStatusPill(ThemeData theme) {
     final isDone = task.isDone;
     final accentStrong = QuestTaskStyle.strongAccentForTask(task);
     final surface = QuestTaskStyle.softSurfaceForTask(task);
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: KidTokens.space3,
-        vertical: KidTokens.space2,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(KidTokens.radiusMd),
+        borderRadius: BorderRadius.circular(KidTokens.radiusFull),
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
             isDone ? Icons.verified_rounded : Icons.hourglass_top_rounded,
-            size: 17,
+            size: 14,
             color: accentStrong,
           ),
-          const SizedBox(width: KidTokens.space2),
-          Expanded(
+          const SizedBox(width: 4),
+          Flexible(
             child: Text(
               isDone
                   ? QuestBoardCopy.earnedPoints(task.points)
                   : QuestBoardCopy.waitingForApproval,
-              maxLines: 2,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium?.copyWith(
+              style: theme.textTheme.labelSmall?.copyWith(
                 color: accentStrong,
                 fontWeight: FontWeight.w800,
               ),
@@ -318,10 +293,7 @@ class _MetaChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final content = Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: KidTokens.space2,
-        vertical: 5,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(KidTokens.radiusFull),
@@ -329,14 +301,18 @@ class _MetaChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w700,
-              letterSpacing: KidTokens.trackingNormal,
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w700,
+                letterSpacing: KidTokens.trackingNormal,
+              ),
             ),
           ),
         ],

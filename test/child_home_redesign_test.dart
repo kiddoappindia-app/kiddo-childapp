@@ -124,7 +124,7 @@ void main() {
     expect(custom.subtitle, 'Use the blue watering can.');
   });
 
-  testWidgets('stats strip shows level, xp, coins and streak only', (
+  testWidgets('stats strip shows level, coins and streak compactly', (
     tester,
   ) async {
     await _pumpPhone(
@@ -139,9 +139,10 @@ void main() {
     );
 
     expect(find.text('Level 3'), findsOneWidget);
-    expect(find.text('40 / 100 XP'), findsOneWidget);
-    expect(find.text('120 Coins'), findsOneWidget);
-    expect(find.text('6 Streak'), findsOneWidget);
+    expect(find.text('120'), findsOneWidget);
+    expect(find.text('Coins'), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
+    expect(find.text('Streak'), findsOneWidget);
     expect(find.text('Points'), findsNothing);
     expect(tester.takeException(), isNull);
   });

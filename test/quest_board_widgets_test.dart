@@ -169,9 +169,10 @@ void main() {
         QuestCard(task: task, completing: false, onComplete: () {}),
       );
 
+      expect(find.text('Mystery Mission'), findsOneWidget);
       expect(find.text('Every day'), findsOneWidget);
       expect(find.text('Routine task for Night'), findsNothing);
-      expect(find.text('Wind down for a cozy night.'), findsOneWidget);
+      expect(find.text('Wind down for a cozy night.'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

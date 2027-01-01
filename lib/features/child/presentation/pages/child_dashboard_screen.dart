@@ -436,7 +436,7 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
           ),
         ),
       ),
-      extendBody: false,
+      extendBody: true,
       bottomNavigationBar: KidFloatingNav(
         currentIndex: _navIndex < navItems.length ? _navIndex : 0,
         items: navItems,
@@ -529,7 +529,7 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildHeader(context, user, settings),
-                    const SizedBox(height: KidTokens.space4),
+                    const SizedBox(height: KidTokens.space3),
                     ChildStatsStrip(
                       level: level,
                       xp: xp,
@@ -537,7 +537,7 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
                       coins: coins,
                       streak: streak,
                     ),
-                    const SizedBox(height: KidTokens.space5),
+                    const SizedBox(height: KidTokens.space4),
                     if (_error != null) ...[
                       _InlineErrorBanner(
                         message: QuestBoardCopy.loadErrorHint,
@@ -546,67 +546,70 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
                       const SizedBox(height: KidTokens.space3),
                     ],
                     _buildHero(plan, activeTasks),
-                    if (plan.focus.isNotEmpty) ...[
-                      const SizedBox(height: KidTokens.space5),
+                    // The hero already features the first quest, so today's
+                    // list continues from the next one without repeating it.
+                    if (plan.focus.length > 1) ...[
+                      const SizedBox(height: KidTokens.space4),
                       const _SectionHeading(
                         title: QuestBoardCopy.homeTodayQuests,
                       ),
-                      const SizedBox(height: KidTokens.space3),
-                      ...plan.focus.map(
-                        (task) => Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: KidTokens.space3,
+                      const SizedBox(height: KidTokens.space2),
+                      ...plan.focus
+                          .skip(1)
+                          .map(
+                            (task) => Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: KidTokens.space2,
+                              ),
+                              child: _buildQuestCard(task),
+                            ),
                           ),
-                          child: _buildQuestCard(task),
+                    ],
+                    if (plan.extra.isNotEmpty) ...[
+                      const SizedBox(height: KidTokens.space2),
+                      _RoutineToggle(
+                        label: QuestBoardCopy.homeMoreRoutines,
+                        trailing: QuestBoardCopy.homeMoreRoutinesCount(
+                          plan.extra.length,
+                        ),
+                        expanded: _showMoreRoutines,
+                        onTap: () => setState(
+                          () => _showMoreRoutines = !_showMoreRoutines,
                         ),
                       ),
-                      if (plan.extra.isNotEmpty) ...[
-                        _RoutineToggle(
-                          label: QuestBoardCopy.homeMoreRoutines,
-                          trailing: QuestBoardCopy.homeMoreRoutinesCount(
-                            plan.extra.length,
-                          ),
-                          expanded: _showMoreRoutines,
-                          onTap: () => setState(
-                            () => _showMoreRoutines = !_showMoreRoutines,
+                      if (_showMoreRoutines)
+                        Padding(
+                          padding: const EdgeInsets.only(top: KidTokens.space2),
+                          child: Column(
+                            children: [
+                              for (final task in plan.extra)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: KidTokens.space2,
+                                  ),
+                                  child: _buildQuestCard(task),
+                                ),
+                            ],
                           ),
                         ),
-                        if (_showMoreRoutines)
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              top: KidTokens.space3,
-                            ),
-                            child: Column(
-                              children: [
-                                for (final task in plan.extra)
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                      bottom: KidTokens.space3,
-                                    ),
-                                    child: _buildQuestCard(task),
-                                  ),
-                              ],
-                            ),
-                          ),
-                      ],
                     ],
                     if (reviewTasks.isNotEmpty) ...[
-                      const SizedBox(height: KidTokens.space5),
+                      const SizedBox(height: KidTokens.space4),
                       const _SectionHeading(
                         title: QuestBoardCopy.homeWaitingTitle,
                       ),
-                      const SizedBox(height: KidTokens.space3),
+                      const SizedBox(height: KidTokens.space2),
                       ...reviewTasks.map(
                         (task) => Padding(
                           padding: const EdgeInsets.only(
-                            bottom: KidTokens.space3,
+                            bottom: KidTokens.space2,
                           ),
                           child: _buildQuestCard(task),
                         ),
                       ),
                     ],
                     if (doneTasks.isNotEmpty) ...[
-                      const SizedBox(height: KidTokens.space3),
+                      const SizedBox(height: KidTokens.space2),
                       _RoutineToggle(
                         label: QuestBoardCopy.homeCompletedTitle,
                         trailing: '${doneTasks.length}',
@@ -650,8 +653,10 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
                     ],
                     const SizedBox(height: KidTokens.space5),
                     _buildRewards(user),
-                    // Keep the last card clear of the bottom navigation bar.
-                    const SizedBox(height: KidTokens.space24),
+                    // Keep the last card clear of the floating nav island.
+                    const SizedBox(
+                      height: KidTokens.space24 + KidTokens.space6,
+                    ),
                   ],
                 ),
               ),
@@ -841,13 +846,9 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
           badgeLabel: QuestBoardCopy.pointsShort(user?.points ?? 0),
           badgeColor: KidTokens.marigold,
         ),
-        const SizedBox(height: KidTokens.space3),
+        const SizedBox(height: KidTokens.space2),
         if (_rewards.isEmpty)
-          const _EmptyStatePanel(
-            icon: Icons.card_giftcard_rounded,
-            title: QuestBoardCopy.noRewards,
-            body: QuestBoardCopy.noRewardsBody,
-          )
+          const _CompactRewardEmpty()
         else
           LayoutBuilder(
             builder: (context, constraints) {
@@ -1133,6 +1134,50 @@ class _EmptyStatePanel extends StatelessWidget {
             const SizedBox(height: KidTokens.space3),
             TextButton(onPressed: onAction, child: Text(actionLabel!)),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CompactRewardEmpty extends StatelessWidget {
+  const _CompactRewardEmpty();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(KidTokens.space3),
+      decoration: BoxDecoration(
+        color: KidTokens.card,
+        borderRadius: BorderRadius.circular(KidTokens.radiusLg),
+        border: Border.all(color: KidTokens.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: KidTokens.surfaceMarigold,
+              borderRadius: BorderRadius.circular(KidTokens.radiusMd),
+            ),
+            child: const Icon(
+              Icons.card_giftcard_rounded,
+              color: KidTokens.marigold700,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: KidTokens.space2),
+          Expanded(
+            child: Text(
+              QuestBoardCopy.noRewardsBody,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: KidTokens.inkMuted,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
         ],
       ),
     );

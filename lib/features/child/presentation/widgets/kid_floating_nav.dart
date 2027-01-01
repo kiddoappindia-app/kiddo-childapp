@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:kiddo_shared/theme/tokens.generated.dart';
 
 class KidFloatingNavItem {
@@ -36,21 +36,16 @@ class KidFloatingNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        KidTokens.space3,
-        0,
-        KidTokens.space3,
-        bottomInset + KidTokens.space2,
-      ),
+      padding: EdgeInsets.fromLTRB(24, 0, 24, bottomInset + KidTokens.space3),
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
+          constraints: const BoxConstraints(maxWidth: 340),
           child: Container(
-            padding: const EdgeInsets.all(KidTokens.space1),
+            padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(
               color: KidTokens.card,
-              borderRadius: BorderRadius.circular(KidTokens.radius2xl),
+              borderRadius: BorderRadius.circular(34),
               border: Border.all(color: KidTokens.border),
               boxShadow: KidTokens.shadowMd,
             ),
@@ -106,7 +101,9 @@ class _NavItem extends StatelessWidget {
               vertical: KidTokens.space2,
             ),
             decoration: BoxDecoration(
-              color: isActive ? KidTokens.surfaceSky : KidTokens.card.withValues(alpha: 0),
+              color: isActive
+                  ? KidTokens.surfaceSky
+                  : KidTokens.card.withValues(alpha: 0),
               borderRadius: BorderRadius.circular(KidTokens.radiusXl),
             ),
             child: Column(
@@ -138,4 +135,3 @@ class _NavItem extends StatelessWidget {
     );
   }
 }
-
