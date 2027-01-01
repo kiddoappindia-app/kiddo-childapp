@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:kiddo_child/core/ui/quest_atlas_ui.dart';
 import 'package:kiddo_child/core/utils/photo_proof_capture.dart';
 import 'package:kiddo_child/features/auth/presentation/controllers/auth_provider.dart';
+import 'package:kiddo_child/features/child/domain/child_home_plan.dart';
 import 'package:kiddo_child/features/school/presentation/controllers/school_provider.dart';
 import 'package:kiddo_shared/models/task.dart';
 import 'package:kiddo_shared/theme/tokens.generated.dart';
@@ -26,6 +27,12 @@ class _SchoolTabScreenState extends State<SchoolTabScreen> {
 
   Future<void> _loadAll() async {
     final auth = context.read<AuthProvider>();
+    if (!isSchoolLinked(auth.user)) {
+      // Children without a linked school never fetch class data.
+      context.read<SchoolProvider>().clearTeacherInfo();
+      if (mounted) setState(() => _teacherInfo = null);
+      return;
+    }
     await context.read<SchoolProvider>().loadSchoolData(
       classId: auth.user?.classId,
     );
@@ -109,6 +116,25 @@ class _SchoolTabScreenState extends State<SchoolTabScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<SchoolProvider>();
     final auth = context.watch<AuthProvider>();
+
+    if (!isSchoolLinked(auth.user)) {
+      return Scaffold(
+        backgroundColor: KidTokens.background,
+        appBar: AppBar(title: const Text('School')),
+        body: ListView(
+          padding: const EdgeInsets.all(KidTokens.space4),
+          children: const [
+            SizedBox(height: KidTokens.space5),
+            QuestEmptyState(
+              icon: Icons.school_rounded,
+              title: 'School is not linked yet',
+              message:
+                  'Ask a grown-up to connect your school and class. Until then, School stays hidden.',
+            ),
+          ],
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('School')),

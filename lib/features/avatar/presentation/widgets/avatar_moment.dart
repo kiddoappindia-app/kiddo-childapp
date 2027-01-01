@@ -23,13 +23,18 @@ Future<void> showAvatarMoment(
   VoidCallback? onPrimary,
   String? secondaryLabel,
   VoidCallback? onSecondary,
+  bool animated = true,
 }) {
+  final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  final useAnimation = animated && !reduceMotion;
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: false,
     barrierLabel: 'Avatar moment',
     barrierColor: KidTokens.midnight900.withValues(alpha: 0.74),
-    transitionDuration: const Duration(milliseconds: 320),
+    transitionDuration: useAnimation
+        ? const Duration(milliseconds: 320)
+        : Duration.zero,
     pageBuilder: (dialogContext, _, _) {
       final provider = dialogContext.read<AvatarProvider>();
       final baseId = provider.avatar?.baseAvatar ?? provider.previewBaseAvatar;
@@ -52,6 +57,7 @@ Future<void> showAvatarMoment(
       );
     },
     transitionBuilder: (context, animation, _, child) {
+      if (!useAnimation) return child;
       final curve = CurvedAnimation(
         parent: animation,
         curve: Curves.easeOutBack,

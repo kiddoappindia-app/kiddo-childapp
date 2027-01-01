@@ -12,6 +12,7 @@ class StudioShelfSliver extends StatelessWidget {
     required this.ownedIds,
     required this.level,
     required this.onSelect,
+    this.coinBalance,
   });
 
   final List<AvatarItem> items;
@@ -19,6 +20,7 @@ class StudioShelfSliver extends StatelessWidget {
   final Set<String> ownedIds;
   final int level;
   final ValueChanged<AvatarItem> onSelect;
+  final int? coinBalance;
 
   @override
   Widget build(BuildContext context) {
@@ -37,8 +39,10 @@ class StudioShelfSliver extends StatelessWidget {
           return _ShelfCard(
             item: item,
             selected: equippedIds.contains(item.assetId),
-            owned: ownedIds.contains(item.assetId) || item.coinCost == 0,
+            owned: ownedIds.contains(item.assetId),
+            free: item.coinCost == 0,
             locked: item.unlockLevel > level,
+            coinBalance: coinBalance,
             onTap: () => onSelect(item),
           );
         }, childCount: items.length),
@@ -52,22 +56,40 @@ class _ShelfCard extends StatelessWidget {
     required this.item,
     required this.selected,
     required this.owned,
+    required this.free,
     required this.locked,
     required this.onTap,
+    this.coinBalance,
   });
 
   final AvatarItem item;
   final bool selected;
   final bool owned;
+  final bool free;
   final bool locked;
+  final int? coinBalance;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final usable = owned || free;
+    final stateLabel = locked
+        ? 'locked until level ${item.unlockLevel}'
+        : selected && usable
+        ? 'worn'
+        : selected
+        ? 'trying on'
+        : free
+        ? 'free'
+        : owned
+        ? 'owned'
+        : '${item.coinCost} coins';
+
     return Semantics(
       selected: selected,
-      button: true,
-      label: item.name,
+      button: !locked,
+      enabled: !locked,
+      label: '${item.name}, $stateLabel',
       child: Opacity(
         opacity: locked ? 0.55 : 1,
         child: Material(
@@ -81,7 +103,11 @@ class _ShelfCard extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: selected ? KidTokens.marigold : KidTokens.cloud300,
+                  color: locked
+                      ? KidTokens.cloud300
+                      : selected
+                      ? KidTokens.marigold
+                      : KidTokens.cloud300,
                   width: selected ? 2 : 1,
                 ),
               ),
@@ -117,8 +143,10 @@ class _ShelfCard extends StatelessWidget {
                       selected: selected,
                       locked: locked,
                       owned: owned,
+                      free: free,
                       unlockLevel: item.unlockLevel,
                       cost: item.coinCost,
+                      coinBalance: coinBalance,
                     ),
                   ),
                 ],
@@ -136,15 +164,19 @@ class _Badge extends StatelessWidget {
     required this.selected,
     required this.locked,
     required this.owned,
+    required this.free,
     required this.unlockLevel,
     required this.cost,
+    this.coinBalance,
   });
 
   final bool selected;
   final bool locked;
   final bool owned;
+  final bool free;
   final int unlockLevel;
   final int cost;
+  final int? coinBalance;
 
   @override
   Widget build(BuildContext context) {
@@ -158,13 +190,17 @@ class _Badge extends StatelessWidget {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.lock_rounded, size: 11, color: KidTokens.inkMuted),
+          const Icon(Icons.lock_rounded, size: 11, color: KidTokens.coral700),
           const SizedBox(width: 3),
-          Text('Lv $unlockLevel', style: style),
+          Text(
+            'Level $unlockLevel',
+            style: style.copyWith(color: KidTokens.coral700),
+          ),
         ],
       );
     }
-    if (selected) {
+    final usable = owned || free;
+    if (selected && usable) {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: const [
@@ -182,19 +218,40 @@ class _Badge extends StatelessWidget {
         ],
       );
     }
+    if (selected) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.visibility_rounded,
+            size: 11,
+            color: KidTokens.sky700,
+          ),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Text(
+              'Trying on',
+              overflow: TextOverflow.ellipsis,
+              style: style.copyWith(color: KidTokens.sky700),
+            ),
+          ),
+        ],
+      );
+    }
+    if (free) {
+      return Text('Free', style: style.copyWith(color: KidTokens.leaf700));
+    }
     if (owned) {
       return const Text('Owned', style: style);
     }
+    final affordable = coinBalance == null || cost <= coinBalance!;
+    final color = affordable ? KidTokens.marigold700 : KidTokens.coral700;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(
-          Icons.monetization_on_rounded,
-          size: 11,
-          color: KidTokens.marigold700,
-        ),
+        Icon(Icons.monetization_on_rounded, size: 11, color: color),
         const SizedBox(width: 3),
-        Text('$cost', style: style.copyWith(color: KidTokens.marigold700)),
+        Text('$cost', style: style.copyWith(color: color)),
       ],
     );
   }

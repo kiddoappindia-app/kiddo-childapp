@@ -6,6 +6,7 @@ import 'package:kiddo_child/features/avatar/domain/entities/avatar_models.dart';
 import 'package:kiddo_child/features/avatar/presentation/widgets/plush/plush_avatar_view.dart';
 import 'package:kiddo_child/features/avatar/presentation/widgets/plush/plush_look.dart';
 import 'package:kiddo_child/features/avatar/presentation/widgets/plush/plush_painter.dart';
+import 'package:kiddo_child/features/avatar/presentation/pages/avatar_studio_screen.dart';
 import 'package:kiddo_child/features/avatar/presentation/widgets/studio/studio_rail.dart';
 import 'package:kiddo_child/features/avatar/presentation/widgets/studio/studio_shelf.dart';
 import 'package:kiddo_child/features/avatar/presentation/widgets/studio/studio_stage.dart';
@@ -39,7 +40,7 @@ Widget studioHarness({PlushPose pose = PlushPose.idle}) {
             StudioShelfSliver(
               items: AvatarCatalogNew.byCategory(AvatarItemCategory.hair),
               equippedIds: const {'hair_long'},
-              ownedIds: const {},
+              ownedIds: const {'hair_long'},
               level: 9,
               onSelect: (_) {},
             ),
@@ -80,6 +81,68 @@ void main() {
     await tester.pumpWidget(studioHarness());
     await tester.pump();
 
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shelf explains free, owned, try-on and locked states', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final items = AvatarCatalogNew.byCategory(AvatarItemCategory.hair);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CustomScrollView(
+            slivers: [
+              StudioShelfSliver(
+                items: items,
+                equippedIds: const {'hair_long'},
+                ownedIds: const {'hair_side_pony'},
+                level: 1,
+                coinBalance: 50,
+                onSelect: (_) {},
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // hair_long is selected but not owned -> try-on.
+    expect(find.text('Trying on'), findsOneWidget);
+    // hair_short_bob is a free starter item.
+    expect(find.text('Free'), findsWidgets);
+    // hair_side_pony is owned.
+    expect(find.text('Owned'), findsOneWidget);
+    // hair_braids is locked until level 3.
+    expect(find.text('Level 3'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('wallet banner shows coin balance and earn-coins clarity', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: AvatarStudioWalletBanner(coins: 75)),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('75 coins'), findsOneWidget);
+    expect(
+      find.text('Earn coins by completing quests and keeping your streak!'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Free starter items'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

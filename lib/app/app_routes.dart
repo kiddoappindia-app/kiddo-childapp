@@ -16,7 +16,6 @@ import 'package:kiddo_child/features/games/presentation/pages/memory_match_scree
 import 'package:kiddo_child/features/games/presentation/pages/brain_break_screen.dart';
 import 'package:kiddo_child/features/games/presentation/pages/focus_timer_screen.dart';
 import 'package:kiddo_child/features/games/presentation/pages/knowledge_quest_screen.dart';
-import 'package:kiddo_child/features/games/presentation/pages/online_games_screen.dart';
 import 'package:kiddo_child/features/games/presentation/pages/pattern_tap_screen.dart';
 import 'package:kiddo_child/features/gamification/presentation/pages/quest_map_screen.dart';
 import 'package:kiddo_child/features/gamification/presentation/pages/achievements_screen.dart';
@@ -64,7 +63,6 @@ class AppRoutes {
   static const String brainBreak = '/brain-break';
   static const String focusTimer = '/focus-timer';
   static const String knowledgeQuest = '/knowledge-quest';
-  static const String onlineGames = '/online-games';
   static const String patternTap = '/pattern-tap';
   static const String questMap = '/quest-map';
   static const String achievements = '/achievements';
@@ -107,7 +105,6 @@ class AppRoutes {
     brainBreak: (context) => const BrainBreakScreen(),
     focusTimer: (context) => const FocusTimerScreen(),
     knowledgeQuest: (context) => const KnowledgeQuestScreen(),
-    onlineGames: (context) => const OnlineGamesScreen(),
     patternTap: (context) => const PatternTapScreen(),
     questMap: (context) => const QuestMapScreen(),
     achievements: (context) => const AchievementsScreen(),
@@ -117,8 +114,7 @@ class AppRoutes {
     leaderboard: (context) => const FamilyLeaderboardScreen(),
     settings: (context) => const SettingsScreen(),
     notifications: (context) => const NotificationCenterScreen(),
-    notificationPreferences: (context) =>
-        const NotificationPreferencesScreen(),
+    notificationPreferences: (context) => const NotificationPreferencesScreen(),
     taskJourney: (context) => const TaskJourneyScreen(),
     storeV2: (context) => const ChildStoreScreen(),
     shop: (context) => const ChildStoreScreen(),
@@ -132,4 +128,3 @@ class AppRoutes {
     eventParticipation: (context) => const EventParticipationScreen(),
   };
 }
-

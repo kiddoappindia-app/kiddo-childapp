@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:kiddo_child/app/app_routes.dart';
 import 'package:kiddo_child/core/ui/quest_atlas_ui.dart';
-import 'package:kiddo_child/features/auth/presentation/controllers/auth_provider.dart';
 import 'package:kiddo_shared/theme/tokens.generated.dart';
 
 class GamesHubScreen extends StatelessWidget {
@@ -10,12 +8,10 @@ class GamesHubScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().user;
     return Scaffold(
-      appBar: AppBar(title: const Text('Games Hub')),
+      backgroundColor: KidTokens.background,
+      appBar: AppBar(title: const Text('Games')),
       body: GamesHubBody(
-        points: user?.points ?? 0,
-        streak: user?.streak ?? 0,
         onOpen: (route) => Navigator.pushNamed(context, route),
       ),
     );
@@ -26,81 +22,67 @@ class GamesHubScreen extends StatelessWidget {
 class GamesHubBody extends StatelessWidget {
   const GamesHubBody({
     super.key,
-    required this.points,
-    required this.streak,
     required this.onOpen,
+    this.points = 0,
+    this.streak = 0,
   });
 
+  /// Kept for call-site compatibility; the hub no longer shows stat clutter.
   final int points;
   final int streak;
   final ValueChanged<String> onOpen;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.all(KidTokens.space4),
+      padding: const EdgeInsets.fromLTRB(
+        KidTokens.space4,
+        KidTokens.space4,
+        KidTokens.space4,
+        KidTokens.space8,
+      ),
       children: [
         QuestSurface(
           color: KidTokens.surfaceSky,
           borderColor: KidTokens.sky.withValues(alpha: 0.35),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: KidTokens.space2,
-                runSpacing: KidTokens.space2,
-                children: [
-                  const QuestBadge(
-                    label: 'Your points',
-                    icon: Icons.auto_awesome_rounded,
-                    color: KidTokens.sky700,
-                    background: KidTokens.card,
-                  ),
-                  Text(
-                    '$points pts',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: KidTokens.midnight,
-                      fontWeight: FontWeight.w800,
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: KidTokens.card,
+                  borderRadius: BorderRadius.circular(KidTokens.radiusMd),
+                ),
+                child: const Icon(
+                  Icons.sports_esports_rounded,
+                  color: KidTokens.sky700,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: KidTokens.space3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pick a game',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: KidTokens.midnight,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: KidTokens.space3),
-              Text(
-                'Pick a trail',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: KidTokens.midnight,
-                  fontWeight: FontWeight.w800,
+                    const SizedBox(height: 2),
+                    Text(
+                      'Play, learn and earn points!',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: KidTokens.inkMuted,
+                        height: KidTokens.lineHeightNormal,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Quick games earn KidDo points. Each game pays out once every 3 hours.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: KidTokens.inkMuted,
-                  height: KidTokens.lineHeightNormal,
-                ),
-              ),
-              const SizedBox(height: KidTokens.space3),
-              Wrap(
-                spacing: KidTokens.space2,
-                runSpacing: KidTokens.space2,
-                children: [
-                  QuestBadge(
-                    label: '$streak-day streak',
-                    icon: Icons.local_fire_department_rounded,
-                    color: KidTokens.marigold700,
-                    background: KidTokens.surfaceMarigold,
-                  ),
-                  const QuestBadge(
-                    label: 'In-app rewards',
-                    icon: Icons.stars_rounded,
-                    color: KidTokens.leaf700,
-                    background: KidTokens.surfaceLeaf,
-                  ),
-                ],
               ),
             ],
           ),
@@ -165,19 +147,6 @@ class GamesHubBody extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: KidTokens.space5),
-        GameEntryCard(
-          width: double.infinity,
-          title: 'Online Galaxy',
-          subtitle: 'Explore 100+ kid-friendly browser games',
-          icon: Icons.rocket_launch_rounded,
-          color: KidTokens.marigold700,
-          surface: KidTokens.surfaceMarigold,
-          route: AppRoutes.onlineGames,
-          onTap: onOpen,
-          wide: true,
-        ),
-        const SizedBox(height: KidTokens.space6),
       ],
     );
   }

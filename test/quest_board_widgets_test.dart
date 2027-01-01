@@ -114,11 +114,67 @@ void main() {
       ),
     );
 
-    expect(find.text('Complete'), findsOneWidget);
-    expect(find.text('Photo proof needed'), findsOneWidget);
-    expect(find.text('Overdue'), findsOneWidget);
+    expect(find.text('Take photo'), findsOneWidget);
+    expect(find.text('Photo needed'), findsOneWidget);
+    expect(find.textContaining('Overdue'), findsOneWidget);
+    expect(find.text('Complete'), findsNothing);
+    expect(find.text('Active'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'quest card shows one clear action and sending only when working',
+    (tester) async {
+      await _pumpPhone(
+        tester,
+        QuestCard(
+          task: _task(id: 'plain', title: 'Read for 20 mins'),
+          completing: false,
+          onComplete: () {},
+        ),
+      );
+      expect(find.text('Book adventure'), findsOneWidget);
+      expect(find.text("I did it!"), findsOneWidget);
+      expect(find.text('Sending…'), findsNothing);
+      expect(find.text('Anytime'), findsNothing);
+      expect(find.text('Active'), findsNothing);
+
+      await _pumpPhone(
+        tester,
+        QuestCard(
+          task: _task(id: 'plain', title: 'Read for 20 mins'),
+          completing: true,
+          onComplete: () {},
+        ),
+      );
+      expect(find.text('Sending…'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'quest card shows recurring badge and hides routine descriptions',
+    (tester) async {
+      final task = Task(
+        id: 'r',
+        title: 'Mystery Mission',
+        description: 'Routine task for Night',
+        category: 'Night',
+        points: 15,
+        status: 'todo',
+        isRecurring: true,
+        recurrenceInterval: 'daily',
+      );
+      await _pumpPhone(
+        tester,
+        QuestCard(task: task, completing: false, onComplete: () {}),
+      );
+
+      expect(find.text('Every day'), findsOneWidget);
+      expect(find.text('Routine task for Night'), findsNothing);
+      expect(find.text('Wind down for a cozy night.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('review card waits and done card celebrates', (tester) async {
     await _pumpPhone(
@@ -140,8 +196,8 @@ void main() {
       ),
     );
 
-    expect(find.text('Waiting for a grown-up to check'), findsOneWidget);
-    expect(find.text('+10 points landed'), findsOneWidget);
+    expect(find.text('Waiting for a grown-up'), findsOneWidget);
+    expect(find.text('+10 points!'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

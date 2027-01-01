@@ -6,10 +6,29 @@ class QuestBoardCopy {
   QuestBoardCopy._();
 
   // Shell
-  static const String navBoard = 'Board';
+  static const String navBoard = 'Home';
+  static const String navMe = 'Me';
   static const String school = 'School';
   static const String notifications = 'Notifications';
   static const String customizeAvatar = 'Customize avatar';
+
+  // Home
+  static const String homeNextQuest = 'Next quest';
+  static const String homeTodayQuests = "Today's quests";
+  static const String homeMoreRoutines = 'More routines';
+  static String homeMoreRoutinesCount(int count) =>
+      count == 1 ? '1 more quest' : '$count more quests';
+  static String homeTodayProgress(int done, int total) =>
+      '$done of $total done';
+  static const String homeWaitingTitle = 'Waiting for a grown-up';
+  static const String homeCompletedTitle = 'Completed';
+  static const String homeAllClearTitle = 'All clear!';
+  static const String homeAllClearBody =
+      'No quests to do right now. Ask a grown-up for a new quest or play a game.';
+  static const String homeTakePhoto = 'Take photo';
+  static const String homeLetsGo = "Let's go!";
+  static const String homeShowDone = 'Show completed';
+  static const String homeHideDone = 'Hide completed';
 
   // Header
   static String greeting(String name) => 'Hey $name!';
@@ -68,16 +87,32 @@ class QuestBoardCopy {
   static const String statusNeedsChanges = 'Needs changes';
   static const String statusInReview = 'In review';
   static const String statusDone = 'Done';
-  static const String photoProofNeeded = 'Photo proof needed';
-  static const String proofAttached = 'Proof attached';
-  static const String completeQuest = 'Complete';
+  static const String photoProofNeeded = 'Photo needed';
+  static const String proofAttached = 'Photo added';
+  static const String completeQuest = "I did it!";
   static const String completingQuest = 'Sending…';
-  static const String waitingForApproval = 'Waiting for a grown-up to check';
+  static const String waitingForApproval = 'Waiting for a grown-up';
   static const String approved = 'Approved';
   static const String rejectedHint = 'Sent back — take another look.';
   static String pointsShort(int points) => '$points pts';
-  static String earnPoints(int points) => 'Earn $points points';
-  static String earnedPoints(int points) => '+$points points landed';
+  static String earnPoints(int points) => 'Worth $points points';
+  static String earnedPoints(int points) => '+$points points!';
+  static String recurringLabel(String interval) {
+    switch (interval.trim().toLowerCase()) {
+      case 'daily':
+      case 'day':
+        return 'Every day';
+      case 'weekly':
+      case 'week':
+        return 'Every week';
+      case 'monthly':
+      case 'month':
+        return 'Every month';
+      default:
+        return 'Repeats';
+    }
+  }
+
   static String questSemantics(
     String title,
     String category,
@@ -98,8 +133,49 @@ class QuestBoardCopy {
   static String finishBody(String title) =>
       'Mark "$title" as done? A grown-up will check your work.';
   static const String notYet = 'Not yet';
-  static const String yesDone = "Yes, it's done";
+  static const String yesDone = "Yes, I'm done!";
   static const String questSubmitted = 'Quest submitted! Waiting for approval.';
+  static const String questSubmittedTitle = 'Quest complete!';
+  static const String questSubmittedBody =
+      'Nice work! It is waiting for a grown-up to approve.';
+
+  // Photo-first proof flow
+  static const String photoSheetTitle = 'Add a photo';
+  static const String photoSheetSubtitle = 'Show how you finished this quest!';
+  static const String photoTakePhoto = 'Take a photo';
+  static const String photoChooseLibrary = 'Choose from library';
+  static const String photoPreviewTitle = 'Looks good?';
+  static const String photoRetake = 'Retake';
+  static const String photoUsePhoto = 'Use photo';
+  static const String photoEmpty = 'That photo looks empty. Please try again.';
+  static const String photoCameraFailed =
+      'Could not open the camera. Try the library instead.';
+  static const String photoLibraryFailed = 'Could not open the photo library.';
+
+  // Me screen
+  static const String meTitle = 'Me';
+  static const String meCoins = 'Coins';
+  static const String meStreak = 'Streak';
+  static const String meBadges = 'Badges';
+  static const String mePoints = 'Points';
+  static const String meMyLook = 'My look';
+  static const String meProgressSection = 'My progress';
+  static const String meSettingsSection = 'Settings';
+  static const String meAchievements = 'Achievements';
+  static const String meChallenges = 'Challenges';
+  static const String meWardrobe = 'My Wardrobe';
+  static const String meAvatarStudio = 'Avatar Studio';
+  static const String meAvatarLocked =
+      'Ask a parent to enable avatar customization';
+  static const String meWardrobeSubtitle = 'See the avatar items you own';
+  static const String meAnimations = 'Animations';
+  static const String meAnimationsSubtitle =
+      'Screen motion, sounds and haptics';
+  static const String meReportIssue = 'Report an issue';
+  static const String meReportIssueSubtitle = 'Shake your phone or tap here';
+  static const String meCheckUpdates = 'Check for updates';
+  static const String meLogout = 'Log out';
+  static const String meRankTitle = 'Explorer';
   static String completeFailed(String detail) =>
       'The quest was not submitted: $detail';
   static const String redeemTitle = 'Redeem this reward?';

@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:kiddo_child/features/auth/presentation/controllers/auth_provider.dart';
+import 'package:kiddo_child/features/avatar/presentation/controllers/avatar_provider.dart';
+import 'package:kiddo_child/features/avatar/presentation/widgets/plush/plush_avatar_view.dart';
+import 'package:kiddo_child/features/avatar/presentation/widgets/plush/plush_look.dart';
+import 'package:kiddo_child/features/gamification/presentation/controllers/gamification_provider.dart';
+import 'package:kiddo_child/features/settings/presentation/widgets/child_profile_header.dart';
+import 'package:kiddo_shared/constants/quest_board_copy.dart';
 import 'package:kiddo_shared/models/user.dart' as app_model;
 import 'package:kiddo_shared/theme/app_spacing.dart';
 import 'package:kiddo_shared/theme/tokens.generated.dart';
@@ -32,6 +38,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     _loadVersionLabel();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final gamification = context.read<GamificationProvider>();
+      if (!gamification.initialized) gamification.initialize();
+      final avatar = context.read<AvatarProvider>();
+      if (!avatar.initialLoadDone && avatar.avatar == null) {
+        avatar.loadInitialData();
+      }
+    });
   }
 
   /// Shows the real installed build (pubspec version + build number) instead of
@@ -73,6 +88,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final user = auth.user;
     final isParent = auth.isParent;
     final s = user?.settings ?? app_model.UserSettings();
+
+    if (!isParent) {
+      return _buildChildMe(auth, user, s);
+    }
 
     return Scaffold(
       backgroundColor: KidTokens.background,
@@ -282,6 +301,195 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: AppSpacing.xxl),
         ],
       ),
+    );
+  }
+
+  Widget _buildChildMe(
+    AuthProvider auth,
+    app_model.User? user,
+    app_model.UserSettings s,
+  ) {
+    final gamification = context.watch<GamificationProvider>();
+    final progress = gamification.progress;
+    final avatar = context.watch<AvatarProvider>();
+    final look = PlushLook.resolve(avatar.baseConfig, avatar.previewEquipped);
+    final coins = user?.points ?? 0;
+    final streak =
+        gamification.streakInfo?.currentStreak ??
+        progress?.streak ??
+        user?.streak ??
+        0;
+
+    return Scaffold(
+      backgroundColor: KidTokens.background,
+      appBar: ShadcnAppBar(
+        title: QuestBoardCopy.meTitle,
+        actions: [
+          if (_isSaving)
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          KidTokens.space4,
+          KidTokens.space2,
+          KidTokens.space4,
+          KidTokens.space24,
+        ),
+        children: [
+          ChildProfileHeader(
+            user: user,
+            coins: coins,
+            progress: progress,
+            avatar: PlushAvatarView(
+              look: look,
+              size: 88,
+              animate: s.animationsEnabled,
+            ),
+            onCustomize: s.avatarCustomization
+                ? () => Navigator.pushNamed(context, AppRoutes.avatarStudio)
+                : null,
+            onBadges: () => Navigator.pushNamed(context, AppRoutes.badges),
+          ),
+          const SizedBox(height: KidTokens.space5),
+          _buildMeSection(QuestBoardCopy.meMyLook, [
+            _SettingsTile(
+              icon: Icons.palette_rounded,
+              iconColor: KidTokens.marigold700,
+              title: QuestBoardCopy.meAvatarStudio,
+              subtitle: s.avatarCustomization
+                  ? 'Dress up your plush pal'
+                  : QuestBoardCopy.meAvatarLocked,
+              onTap: s.avatarCustomization
+                  ? () => Navigator.pushNamed(context, AppRoutes.avatarStudio)
+                  : null,
+            ),
+            _SettingsTile(
+              icon: Icons.checkroom_rounded,
+              iconColor: KidTokens.sky700,
+              title: QuestBoardCopy.meWardrobe,
+              subtitle: QuestBoardCopy.meWardrobeSubtitle,
+              onTap: () => Navigator.pushNamed(context, AppRoutes.inventory),
+            ),
+          ]),
+          const SizedBox(height: KidTokens.space5),
+          _buildMeSection(QuestBoardCopy.meProgressSection, [
+            _SettingsTile(
+              icon: Icons.emoji_events_rounded,
+              iconColor: KidTokens.marigold700,
+              title: QuestBoardCopy.meAchievements,
+              subtitle: '${gamification.unlockedAchievementCount} unlocked',
+              onTap: () =>
+                  Navigator.pushNamed(context, AppRoutes.achievementsV2),
+            ),
+            _SettingsTile(
+              icon: Icons.military_tech_rounded,
+              iconColor: KidTokens.sky700,
+              title: QuestBoardCopy.meBadges,
+              subtitle: '${gamification.unlockedBadgeCount} unlocked',
+              onTap: () => Navigator.pushNamed(context, AppRoutes.badges),
+            ),
+            _SettingsTile(
+              icon: Icons.flag_rounded,
+              iconColor: KidTokens.leaf700,
+              title: QuestBoardCopy.meChallenges,
+              subtitle: '${gamification.activeChallengeCount} active',
+              onTap: () => Navigator.pushNamed(context, AppRoutes.challenges),
+            ),
+            _SettingsTile(
+              icon: Icons.local_fire_department_rounded,
+              iconColor: KidTokens.coral700,
+              title: 'Streaks',
+              subtitle: streak == 0 ? 'Start a streak' : '$streak-day streak',
+              onTap: () => Navigator.pushNamed(context, AppRoutes.streaks),
+            ),
+          ]),
+          const SizedBox(height: KidTokens.space5),
+          _buildMeSection(QuestBoardCopy.meSettingsSection, [
+            _buildSwitchTile(
+              icon: Icons.animation_rounded,
+              iconColor: KidTokens.marigold700,
+              title: QuestBoardCopy.meAnimations,
+              subtitle: QuestBoardCopy.meAnimationsSubtitle,
+              value: s.animationsEnabled,
+              onChanged: (v) =>
+                  _updateSettings(s.copyWith(animationsEnabled: v)),
+            ),
+            _SettingsTile(
+              icon: Icons.flag_rounded,
+              iconColor: KidTokens.coral700,
+              title: QuestBoardCopy.meReportIssue,
+              subtitle: QuestBoardCopy.meReportIssueSubtitle,
+              onTap: () => showDialog(
+                context: context,
+                builder: (_) => const ReportIssueDialog(),
+              ),
+            ),
+            _SettingsTile(
+              icon: Icons.system_update_alt_rounded,
+              iconColor: KidTokens.sky700,
+              title: QuestBoardCopy.meCheckUpdates,
+              subtitle: _versionLabel.isEmpty
+                  ? 'See if a newer KidDo build is available'
+                  : 'You are on $_versionLabel',
+              onTap: () =>
+                  checkForAppUpdate(context, appId: AppIdentifiers.child),
+            ),
+          ]),
+          const SizedBox(height: KidTokens.space5),
+          SizedBox(
+            width: double.infinity,
+            child: ShadcnButton(
+              text: QuestBoardCopy.meLogout,
+              variant: ShadcnButtonVariant.destructive,
+              leadingIcon: Icons.logout_rounded,
+              onPressed: () => _confirmLogout(auth),
+            ),
+          ),
+          const SizedBox(height: KidTokens.space5),
+          Center(
+            child: Text(
+              _versionLabel.isEmpty
+                  ? 'KidDo \u2022 Secure for Kids'
+                  : 'KidDo $_versionLabel \u2022 Secure for Kids',
+              style: TextStyle(
+                fontSize: 12,
+                color: KidTokens.inkMuted.withValues(alpha: 0.7),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMeSection(String title, List<Widget> tiles) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(
+            left: AppSpacing.xs,
+            bottom: AppSpacing.md,
+          ),
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: KidTokens.midnight,
+            ),
+          ),
+        ),
+        ...tiles,
+      ],
     );
   }
 

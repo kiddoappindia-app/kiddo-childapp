@@ -19,6 +19,7 @@ class StudioStage extends StatelessWidget {
     this.expression = PlushExpression.smile,
     this.pose = PlushPose.idle,
     this.height = 200,
+    this.animate = true,
   });
 
   final PlushLook look;
@@ -28,6 +29,7 @@ class StudioStage extends StatelessWidget {
   final PlushExpression expression;
   final PlushPose pose;
   final double height;
+  final bool animate;
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +94,7 @@ class StudioStage extends StatelessWidget {
                       size: avatarSize,
                       expression: expression,
                       pose: pose,
+                      animate: animate,
                     ),
                   ),
                 ),

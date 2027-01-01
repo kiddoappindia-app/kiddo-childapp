@@ -199,7 +199,10 @@ class _AvatarStudioScreenState extends State<AvatarStudioScreen> {
       provider.baseConfig,
       provider.previewEquipped,
     );
-    final level = context.watch<AuthProvider>().user?.level ?? 1;
+    final authUser = context.watch<AuthProvider>().user;
+    final level = authUser?.level ?? 1;
+    final coins = authUser?.points ?? 0;
+    final animationsEnabled = authUser?.settings.animationsEnabled ?? true;
     final categories = _categories
         .where((c) => AvatarCatalogNew.byCategory(c).isNotEmpty)
         .toList();
@@ -225,10 +228,12 @@ class _AvatarStudioScreenState extends State<AvatarStudioScreen> {
             height: stageHeight,
             expression: expressionForAnimation(animation),
             pose: poseForAnimation(animation),
+            animate: animationsEnabled,
             onTapAvatar: () => _playAnimation(provider, AvatarAnimation.wave),
             onChangeBase: () => _showBaseSheet(provider),
           ),
         ),
+        SliverToBoxAdapter(child: AvatarStudioWalletBanner(coins: coins)),
         SliverToBoxAdapter(child: _buildToolbar(provider, items.length)),
         SliverToBoxAdapter(
           child: StudioRail(
@@ -246,10 +251,10 @@ class _AvatarStudioScreenState extends State<AvatarStudioScreen> {
             equippedIds: _equippedIds(provider.previewEquipped),
             ownedIds: {
               for (final item in items)
-                if (provider.isOwned(item.assetId) || item.coinCost == 0)
-                  item.assetId,
+                if (provider.isOwned(item.assetId)) item.assetId,
             },
             level: level,
+            coinBalance: coins,
             onSelect: (item) => _selectItem(provider, item),
           ),
       ],
@@ -899,5 +904,82 @@ class _AvatarStudioScreenState extends State<AvatarStudioScreen> {
       case AvatarSortMode.rarity:
         return 'Rarity';
     }
+  }
+}
+
+/// Coin balance + clarity banner shown in the Avatar Studio.
+class AvatarStudioWalletBanner extends StatelessWidget {
+  const AvatarStudioWalletBanner({super.key, required this.coins});
+
+  final int coins;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Container(
+        padding: const EdgeInsets.all(KidTokens.space3),
+        decoration: BoxDecoration(
+          color: KidTokens.surfaceMarigold,
+          borderRadius: BorderRadius.circular(KidTokens.radiusLg),
+          border: Border.all(color: KidTokens.marigold.withValues(alpha: 0.4)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: KidTokens.space2,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: KidTokens.card,
+                    borderRadius: BorderRadius.circular(KidTokens.radiusFull),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.monetization_on_rounded,
+                        size: 16,
+                        color: KidTokens.marigold700,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$coins coins',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: KidTokens.marigold700,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: KidTokens.space2),
+            Text(
+              'Earn coins by completing quests and keeping your streak!',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: KidTokens.midnight,
+                fontWeight: FontWeight.w700,
+                height: KidTokens.lineHeightNormal,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Free starter items are yours. Tap any item to try it on!',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: KidTokens.inkMuted,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

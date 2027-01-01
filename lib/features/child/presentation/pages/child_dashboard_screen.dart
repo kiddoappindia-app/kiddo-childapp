@@ -7,17 +7,22 @@ import 'package:provider/provider.dart';
 
 import 'package:kiddo_child/app/app_routes.dart';
 import 'package:kiddo_child/core/audio/victory_sound.dart';
+import 'package:kiddo_child/features/avatar/presentation/controllers/avatar_provider.dart';
 import 'package:kiddo_child/features/avatar/presentation/widgets/avatar_moment.dart';
+import 'package:kiddo_child/features/avatar/presentation/widgets/plush/plush_avatar_view.dart';
+import 'package:kiddo_child/features/avatar/presentation/widgets/plush/plush_focus.dart';
+import 'package:kiddo_child/features/avatar/presentation/widgets/plush/plush_look.dart';
 import 'package:kiddo_child/core/utils/photo_proof_capture.dart';
 import 'package:kiddo_child/features/auth/presentation/controllers/auth_provider.dart';
+import 'package:kiddo_child/features/child/domain/child_home_plan.dart';
+import 'package:kiddo_child/features/child/presentation/widgets/child_stats_strip.dart';
 import 'package:kiddo_child/features/child/presentation/widgets/kid_floating_nav.dart';
+import 'package:kiddo_child/features/child/presentation/widgets/next_quest_hero.dart';
+import 'package:kiddo_child/features/child/presentation/widgets/photo_proof_flow.dart';
 import 'package:kiddo_child/features/child/presentation/widgets/quest_board/quest_card.dart';
-import 'package:kiddo_child/features/child/presentation/widgets/quest_board/quest_day_strip.dart';
-import 'package:kiddo_child/features/child/presentation/widgets/quest_board/quest_lane_switcher.dart';
+import 'package:kiddo_child/features/child/presentation/widgets/quest_board/quest_friendly_copy.dart';
 import 'package:kiddo_child/features/child/presentation/widgets/quest_board/quest_reward_card.dart';
-import 'package:kiddo_child/features/child/presentation/widgets/quest_board/quest_route_trail.dart';
 import 'package:kiddo_child/features/child/presentation/widgets/quest_board/quest_task_style.dart';
-import 'package:kiddo_child/features/gamification/domain/entities/gamification_event.dart';
 import 'package:kiddo_child/features/gamification/domain/entities/player_progress.dart';
 import 'package:kiddo_child/features/gamification/presentation/controllers/gamification_provider.dart';
 import 'package:kiddo_shared/constants/quest_board_copy.dart';
@@ -31,11 +36,11 @@ import 'package:kiddo_shared/services/task_service.dart';
 import 'package:kiddo_shared/theme/kid_design_tokens.dart';
 import 'package:kiddo_shared/theme/tokens.generated.dart';
 
-/// The child's live dashboard, rebuilt as the Quest Atlas Quest Board.
+/// The child's home screen.
 ///
 /// Data flow is unchanged: tasks and rewards come from the existing services,
-/// completion still routes through the same proof-photo flow, and every
-/// destination keeps its existing route.
+/// completion still routes through the proof-photo flow, and every destination
+/// keeps its existing route.
 class ChildDashboardScreen extends StatefulWidget {
   const ChildDashboardScreen({super.key});
 
@@ -46,6 +51,7 @@ class ChildDashboardScreen extends StatefulWidget {
 class _ChildDashboardScreenState extends State<ChildDashboardScreen>
     with WidgetsBindingObserver {
   static const int _navIndexBoard = 0;
+  static const int _todayLimit = 5;
   static const int _doneLanePreviewLimit = 10;
 
   List<Task> _tasks = [];
@@ -53,18 +59,19 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
   bool _loading = true;
   String? _error;
   int _navIndex = _navIndexBoard;
-  int _selectedLane = 0;
-  final Set<String> _completingTaskIds = <String>{};
+  bool _showMoreRoutines = false;
+  bool _showCompleted = false;
+  final Set<String> _submittingTaskIds = <String>{};
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadData();
-    // Deferred: GamificationProvider.initialize() notifies its listeners
-    // synchronously, which is illegal while this widget is still building.
+    // Deferred: providers notify synchronously, which is illegal while this
+    // widget is still building.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _initGamification();
+      if (mounted) _initProviders();
     });
   }
 
@@ -81,10 +88,14 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
     }
   }
 
-  void _initGamification() {
+  void _initProviders() {
     final gamification = context.read<GamificationProvider>();
     if (!gamification.initialized) {
       gamification.initialize();
+    }
+    final avatar = context.read<AvatarProvider>();
+    if (!avatar.initialLoadDone && avatar.avatar == null) {
+      unawaited(avatar.loadInitialData());
     }
   }
 
@@ -111,46 +122,20 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
     }
   }
 
+  /// Opens the photo-first sheet for photo quests, or asks for confirmation on
+  /// simple quests. The submit spinner only appears after the child confirms.
   Future<void> _markDone(Task task) async {
-    if (_completingTaskIds.contains(task.id)) return;
-    setState(() => _completingTaskIds.add(task.id));
-    try {
-      await _confirmAndComplete(task);
-    } finally {
-      _completingTaskIds.remove(task.id);
-      if (mounted) setState(() {});
-    }
-  }
-
-  Future<void> _confirmAndComplete(Task task) async {
-    final theme = Theme.of(context);
-    final bool? confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(QuestBoardCopy.finishTitle),
-        content: Text(
-          QuestBoardCopy.finishBody(task.title),
-          style: theme.textTheme.bodyMedium,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(QuestBoardCopy.notYet),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(QuestBoardCopy.yesDone),
-          ),
-        ],
-      ),
-    );
-
-    if (confirm != true || !mounted) return;
+    if (_submittingTaskIds.contains(task.id)) return;
+    final settings =
+        context.read<AuthProvider>().user?.settings ?? app_model.UserSettings();
 
     String? proofUrl;
     if (task.requiresPhoto) {
       try {
-        proofUrl = await PhotoProofCapture.capture(context);
+        proofUrl = await PhotoProofFlow.run(
+          context,
+          animationsEnabled: settings.animationsEnabled,
+        );
       } on PhotoProofException catch (error) {
         if (mounted) {
           ScaffoldMessenger.of(
@@ -168,28 +153,59 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
         }
         return;
       }
-      if (proofUrl == null || proofUrl.isEmpty) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text(QuestBoardCopy.photoRequired)),
-          );
-        }
-        return;
-      }
+      // Cancelled at the source picker or preview: no submission, no noise.
+      if (proofUrl == null || proofUrl.isEmpty) return;
+    } else {
+      final theme = Theme.of(context);
+      final friendlyTitle = QuestFriendlyCopy.forTask(task).title;
+      final bool? confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text(QuestBoardCopy.finishTitle),
+          content: Text(
+            QuestBoardCopy.finishBody(friendlyTitle),
+            style: theme.textTheme.bodyMedium,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text(QuestBoardCopy.notYet),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text(QuestBoardCopy.yesDone),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
     }
 
-    if (!mounted) return;
+    await _submitQuest(
+      task,
+      proofUrl: proofUrl,
+      animationsEnabled: settings.animationsEnabled,
+    );
+  }
 
+  Future<void> _submitQuest(
+    Task task, {
+    String? proofUrl,
+    required bool animationsEnabled,
+  }) async {
+    if (_submittingTaskIds.contains(task.id)) return;
+    setState(() => _submittingTaskIds.add(task.id));
     try {
       await TaskService.completeTask(task.id, proofUrl: proofUrl);
       await _loadData(silent: true);
-      unawaited(VictorySound.play());
+      if (animationsEnabled) unawaited(VictorySound.play());
       if (mounted) {
         await showAvatarMoment(
           context,
           kind: AvatarMomentKind.win,
-          title: 'Quest complete!',
-          message: 'Nice work. Your family will review it soon.',
+          title: QuestBoardCopy.questSubmittedTitle,
+          message: QuestBoardCopy.questSubmittedBody,
+          animated: animationsEnabled,
         );
       }
     } catch (error) {
@@ -198,6 +214,9 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
           SnackBar(content: Text(QuestBoardCopy.completeFailed('$error'))),
         );
       }
+    } finally {
+      _submittingTaskIds.remove(task.id);
+      if (mounted) setState(() {});
     }
   }
 
@@ -329,26 +348,27 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
     if (_isLocked(settings)) return _buildLockedScreen(user);
 
     final gamification = context.watch<GamificationProvider>();
+    final progress = gamification.progress;
     final streak =
         gamification.streakInfo?.currentStreak ??
-        gamification.progress?.streak ??
+        progress?.streak ??
         user?.streak ??
         0;
+    final coins = user?.points ?? 0;
 
-    final today = DateTime.now();
+    final now = DateTime.now();
     final todayTasks =
         _tasks
             .where(
               (task) =>
                   !task.isArchived &&
-                  QuestTaskStyle.taskAppearsOnDay(task, today),
+                  QuestTaskStyle.taskAppearsOnDay(task, now),
             )
             .toList()
           ..sort(QuestTaskStyle.compareForBoard);
 
-    // The Active lane is today's board. Dated tasks from earlier days must not
-    // linger there (recurring instances used to pile up forever); review and
-    // done keep their history because those lanes are not a to-do list.
+    // Today's focus list is the active lane for today. Dated tasks from
+    // earlier days never linger here; review and done keep their history.
     final activeTasks = todayTasks.where((task) => task.isActive).toList()
       ..sort(QuestTaskStyle.compareForBoard);
     final reviewTasks =
@@ -358,15 +378,41 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
         _tasks.where((task) => !task.isArchived && task.isDone).toList()
           ..sort(QuestTaskStyle.compareForDone);
 
-    final lanes = <List<Task>>[
-      activeTasks,
-      reviewTasks,
-      doneTasks.take(_doneLanePreviewLimit).toList(),
-    ];
-    final counts = <int>[
-      activeTasks.length,
-      reviewTasks.length,
-      doneTasks.length,
+    final plan = ChildHomePlan.fromActiveTasks(activeTasks, limit: _todayLimit);
+    final showSchool = isSchoolLinked(user);
+
+    final navItems = <KidFloatingNavItem>[
+      const KidFloatingNavItem(
+        icon: Icons.home_outlined,
+        activeIcon: Icons.home_rounded,
+        label: QuestBoardCopy.navBoard,
+        route: AppRoutes.childDashboard,
+      ),
+      if (showSchool)
+        const KidFloatingNavItem(
+          icon: Icons.school_outlined,
+          activeIcon: Icons.school_rounded,
+          label: QuestBoardCopy.school,
+          route: AppRoutes.school,
+        ),
+      const KidFloatingNavItem(
+        icon: Icons.sports_esports_outlined,
+        activeIcon: Icons.sports_esports_rounded,
+        label: KidStrings.games,
+        route: AppRoutes.games,
+      ),
+      const KidFloatingNavItem(
+        icon: Icons.shopping_bag_outlined,
+        activeIcon: Icons.shopping_bag_rounded,
+        label: KidStrings.shop,
+        route: AppRoutes.shop,
+      ),
+      const KidFloatingNavItem(
+        icon: Icons.person_outline_rounded,
+        activeIcon: Icons.person_rounded,
+        label: QuestBoardCopy.navMe,
+        route: AppRoutes.settings,
+      ),
     ];
 
     return Scaffold(
@@ -380,63 +426,27 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
           child: _buildBody(
             user: user,
             settings: settings,
-            todayTasks: todayTasks,
-            lanes: lanes,
-            counts: counts,
-            doneTotal: doneTasks.length,
+            progress: progress,
+            activeTasks: activeTasks,
+            reviewTasks: reviewTasks,
+            doneTasks: doneTasks,
+            plan: plan,
             streak: streak,
+            coins: coins,
           ),
         ),
       ),
-      extendBody: true,
+      extendBody: false,
       bottomNavigationBar: KidFloatingNav(
-        currentIndex: _navIndex,
-        items: const [
-          KidFloatingNavItem(
-            icon: Icons.dashboard_outlined,
-            activeIcon: Icons.dashboard_rounded,
-            label: QuestBoardCopy.navBoard,
-            route: AppRoutes.childDashboard,
-          ),
-          KidFloatingNavItem(
-            icon: Icons.school_outlined,
-            activeIcon: Icons.school_rounded,
-            label: QuestBoardCopy.school,
-            route: AppRoutes.school,
-          ),
-          KidFloatingNavItem(
-            icon: Icons.sports_esports_outlined,
-            activeIcon: Icons.sports_esports_rounded,
-            label: KidStrings.games,
-            route: AppRoutes.games,
-          ),
-          KidFloatingNavItem(
-            icon: Icons.shopping_bag_outlined,
-            activeIcon: Icons.shopping_bag_rounded,
-            label: KidStrings.shop,
-            route: AppRoutes.shop,
-          ),
-          KidFloatingNavItem(
-            icon: Icons.person_outline_rounded,
-            activeIcon: Icons.person_rounded,
-            label: KidStrings.profile,
-            route: AppRoutes.settings,
-          ),
-        ],
+        currentIndex: _navIndex < navItems.length ? _navIndex : 0,
+        items: navItems,
         onTap: (index) {
           if (index == _navIndexBoard) {
             setState(() => _navIndex = _navIndexBoard);
             return;
           }
           setState(() => _navIndex = index);
-          final routes = [
-            AppRoutes.childDashboard,
-            AppRoutes.school,
-            AppRoutes.games,
-            AppRoutes.shop,
-            AppRoutes.settings,
-          ];
-          Navigator.pushNamed(context, routes[index]).then((_) {
+          Navigator.pushNamed(context, navItems[index].route).then((_) {
             if (mounted) setState(() => _navIndex = _navIndexBoard);
           });
         },
@@ -447,11 +457,13 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
   Widget _buildBody({
     required app_model.User? user,
     required app_model.UserSettings settings,
-    required List<Task> todayTasks,
-    required List<List<Task>> lanes,
-    required List<int> counts,
-    required int doneTotal,
+    required PlayerProgress? progress,
+    required List<Task> activeTasks,
+    required List<Task> reviewTasks,
+    required List<Task> doneTasks,
+    required ChildHomePlan plan,
     required int streak,
+    required int coins,
   }) {
     if (_loading && _tasks.isEmpty && _rewards.isEmpty && _error == null) {
       return ListView(
@@ -493,8 +505,9 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
       );
     }
 
-    final wideBoard =
-        MediaQuery.sizeOf(context).width >= KidTokens.breakpointMd;
+    final level = progress?.level ?? user?.level ?? 1;
+    final xp = progress?.xp ?? user?.xp ?? 0;
+    final nextLevelXP = progress?.nextLevelXP ?? 100;
 
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(
@@ -504,7 +517,7 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
         SliverToBoxAdapter(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
+              constraints: const BoxConstraints(maxWidth: 720),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
                   KidTokens.space4,
@@ -515,40 +528,129 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildHeader(context, user),
+                    _buildHeader(context, user, settings),
                     const SizedBox(height: KidTokens.space4),
-                    QuestDayStrip(tasks: _tasks, streak: streak),
-                    const SizedBox(height: KidTokens.space3),
-                    QuestRouteTrail(
-                      todayTasks: todayTasks,
-                      animate: settings.animationsEnabled,
-                      onOpenActiveLane: () => setState(() => _selectedLane = 0),
+                    ChildStatsStrip(
+                      level: level,
+                      xp: xp,
+                      nextLevelXP: nextLevelXP,
+                      coins: coins,
+                      streak: streak,
                     ),
-                    const SizedBox(height: KidTokens.space6),
-                    _SectionHeading(
-                      title: QuestBoardCopy.boardTitle,
-                      subtitle: QuestBoardCopy.boardSubtitle,
-                      badgeLabel: QuestBoardCopy.openCount(
-                        counts[0] + counts[1],
-                      ),
-                      badgeColor: KidTokens.sky,
-                    ),
+                    const SizedBox(height: KidTokens.space5),
                     if (_error != null) ...[
-                      const SizedBox(height: KidTokens.space3),
                       _InlineErrorBanner(
                         message: QuestBoardCopy.loadErrorHint,
                         onRetry: () => _loadData(silent: true),
                       ),
+                      const SizedBox(height: KidTokens.space3),
                     ],
-                    const SizedBox(height: KidTokens.space3),
-                    if (wideBoard)
-                      _buildWideBoard(lanes, counts, doneTotal)
-                    else
-                      _buildPhoneBoard(lanes, counts, doneTotal),
-                    const SizedBox(height: KidTokens.space6),
+                    _buildHero(plan, activeTasks),
+                    if (plan.focus.isNotEmpty) ...[
+                      const SizedBox(height: KidTokens.space5),
+                      const _SectionHeading(
+                        title: QuestBoardCopy.homeTodayQuests,
+                      ),
+                      const SizedBox(height: KidTokens.space3),
+                      ...plan.focus.map(
+                        (task) => Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: KidTokens.space3,
+                          ),
+                          child: _buildQuestCard(task),
+                        ),
+                      ),
+                      if (plan.extra.isNotEmpty) ...[
+                        _RoutineToggle(
+                          label: QuestBoardCopy.homeMoreRoutines,
+                          trailing: QuestBoardCopy.homeMoreRoutinesCount(
+                            plan.extra.length,
+                          ),
+                          expanded: _showMoreRoutines,
+                          onTap: () => setState(
+                            () => _showMoreRoutines = !_showMoreRoutines,
+                          ),
+                        ),
+                        if (_showMoreRoutines)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              top: KidTokens.space3,
+                            ),
+                            child: Column(
+                              children: [
+                                for (final task in plan.extra)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      bottom: KidTokens.space3,
+                                    ),
+                                    child: _buildQuestCard(task),
+                                  ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ],
+                    if (reviewTasks.isNotEmpty) ...[
+                      const SizedBox(height: KidTokens.space5),
+                      const _SectionHeading(
+                        title: QuestBoardCopy.homeWaitingTitle,
+                      ),
+                      const SizedBox(height: KidTokens.space3),
+                      ...reviewTasks.map(
+                        (task) => Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: KidTokens.space3,
+                          ),
+                          child: _buildQuestCard(task),
+                        ),
+                      ),
+                    ],
+                    if (doneTasks.isNotEmpty) ...[
+                      const SizedBox(height: KidTokens.space3),
+                      _RoutineToggle(
+                        label: QuestBoardCopy.homeCompletedTitle,
+                        trailing: '${doneTasks.length}',
+                        expanded: _showCompleted,
+                        onTap: () =>
+                            setState(() => _showCompleted = !_showCompleted),
+                      ),
+                      if (_showCompleted)
+                        Padding(
+                          padding: const EdgeInsets.only(top: KidTokens.space3),
+                          child: Column(
+                            children: [
+                              if (doneTasks.length > _doneLanePreviewLimit)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: KidTokens.space2,
+                                  ),
+                                  child: Text(
+                                    QuestBoardCopy.showingLatest(
+                                      _doneLanePreviewLimit,
+                                      doneTasks.length,
+                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(color: KidTokens.inkMuted),
+                                  ),
+                                ),
+                              for (final task in doneTasks.take(
+                                _doneLanePreviewLimit,
+                              ))
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: KidTokens.space3,
+                                  ),
+                                  child: _buildQuestCard(task),
+                                ),
+                            ],
+                          ),
+                        ),
+                    ],
+                    const SizedBox(height: KidTokens.space5),
                     _buildRewards(user),
-                    const SizedBox(height: KidTokens.space6),
-                    const _MomentumSection(),
+                    // Keep the last card clear of the bottom navigation bar.
                     const SizedBox(height: KidTokens.space24),
                   ],
                 ),
@@ -560,9 +662,43 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
     );
   }
 
-  Widget _buildHeader(BuildContext context, app_model.User? user) {
+  Widget _buildHero(ChildHomePlan plan, List<Task> activeTasks) {
+    if (plan.focus.isNotEmpty) {
+      final first = plan.focus.first;
+      return NextQuestHero(
+        task: first,
+        completing: _submittingTaskIds.contains(first.id),
+        onComplete: () => _markDone(first),
+        onViewProof: first.proofUrl?.isNotEmpty == true
+            ? () => _showProof(first)
+            : null,
+      );
+    }
+
+    final noQuestsAtAll = _tasks.isEmpty;
+    return _EmptyStatePanel(
+      icon: noQuestsAtAll ? Icons.explore_rounded : Icons.checklist_rounded,
+      title: QuestBoardCopy.homeAllClearTitle,
+      body: noQuestsAtAll
+          ? QuestBoardCopy.addFirstQuestBody
+          : QuestBoardCopy.homeAllClearBody,
+      actionLabel: noQuestsAtAll
+          ? QuestBoardCopy.refreshBoard
+          : QuestBoardCopy.browseGames,
+      onAction: noQuestsAtAll
+          ? () => _loadData()
+          : () => Navigator.pushNamed(context, AppRoutes.games),
+    );
+  }
+
+  Widget _buildHeader(
+    BuildContext context,
+    app_model.User? user,
+    app_model.UserSettings settings,
+  ) {
     final canCustomizeAvatar = user?.settings.avatarCustomization ?? true;
-    final avatarEmoji = _avatarEmoji(user?.avatar);
+    final avatar = context.watch<AvatarProvider>();
+    final look = PlushLook.resolve(avatar.baseConfig, avatar.previewEquipped);
     final initial = user?.firstName.isNotEmpty == true
         ? user!.firstName[0].toUpperCase()
         : '?';
@@ -580,21 +716,33 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
               clipBehavior: Clip.none,
               children: [
                 Container(
-                  width: 54,
-                  height: 54,
+                  width: 56,
+                  height: 56,
                   decoration: BoxDecoration(
                     color: KidTokens.surfaceSky,
                     shape: BoxShape.circle,
                     border: Border.all(color: KidTokens.sky, width: 2),
                   ),
+                  clipBehavior: Clip.antiAlias,
                   child: Center(
-                    child: Text(
-                      avatarEmoji ?? initial,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            color: KidTokens.midnight,
-                            fontWeight: FontWeight.w800,
-                          ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Text(
+                          initial,
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(
+                                color: KidTokens.midnight,
+                                fontWeight: FontWeight.w800,
+                              ),
+                        ),
+                        PlushAvatarView(
+                          look: look,
+                          size: 54,
+                          focus: PlushFocus.head,
+                          animate: settings.animationsEnabled,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -673,115 +821,15 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
     );
   }
 
-  Widget _buildPhoneBoard(
-    List<List<Task>> lanes,
-    List<int> counts,
-    int doneTotal,
-  ) {
-    final laneTasks = lanes[_selectedLane];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        QuestLaneSwitcher(
-          selectedIndex: _selectedLane,
-          counts: counts,
-          onChanged: (index) => setState(() => _selectedLane = index),
-        ),
-        const SizedBox(height: KidTokens.space3),
-        if (_selectedLane == 2 && doneTotal > laneTasks.length)
-          Padding(
-            padding: const EdgeInsets.only(bottom: KidTokens.space2),
-            child: Text(
-              QuestBoardCopy.showingLatest(laneTasks.length, doneTotal),
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: KidTokens.inkMuted),
-            ),
-          ),
-        if (laneTasks.isEmpty)
-          _buildEmptyLane(_selectedLane)
-        else
-          ...laneTasks.map(
-            (task) => Padding(
-              padding: const EdgeInsets.only(bottom: KidTokens.space3),
-              child: _buildQuestCard(task),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildWideBoard(
-    List<List<Task>> lanes,
-    List<int> counts,
-    int doneTotal,
-  ) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var index = 0; index < lanes.length; index++) ...[
-          if (index > 0) const SizedBox(width: KidTokens.space3),
-          Expanded(
-            child: _LaneColumn(
-              lane: QuestLane.values[index],
-              tasks: lanes[index],
-              count: counts[index],
-              doneTotal: doneTotal,
-              emptyState: _buildEmptyLane(index, compact: true),
-              cardBuilder: _buildQuestCard,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
   Widget _buildQuestCard(Task task) {
     return QuestCard(
       task: task,
-      completing: _completingTaskIds.contains(task.id),
+      completing: _submittingTaskIds.contains(task.id),
       onComplete: () => _markDone(task),
       onViewProof: task.proofUrl?.isNotEmpty == true
           ? () => _showProof(task)
           : null,
     );
-  }
-
-  Widget _buildEmptyLane(int lane, {bool compact = false}) {
-    switch (lane) {
-      case 0:
-        final noQuestsAtAll = _tasks.isEmpty;
-        return _EmptyStatePanel(
-          icon: noQuestsAtAll ? Icons.explore_rounded : Icons.checklist_rounded,
-          title: noQuestsAtAll
-              ? QuestBoardCopy.addFirstQuest
-              : QuestBoardCopy.noActiveQuests,
-          body: noQuestsAtAll
-              ? QuestBoardCopy.addFirstQuestBody
-              : QuestBoardCopy.noActiveQuestsBody,
-          actionLabel: noQuestsAtAll
-              ? QuestBoardCopy.refreshBoard
-              : QuestBoardCopy.browseGames,
-          onAction: noQuestsAtAll
-              ? () => _loadData()
-              : () => Navigator.pushNamed(context, AppRoutes.games),
-          compact: compact,
-        );
-      case 1:
-        return _EmptyStatePanel(
-          icon: Icons.hourglass_empty_rounded,
-          title: QuestBoardCopy.noReviewQuests,
-          body: QuestBoardCopy.noReviewQuestsBody,
-          compact: compact,
-        );
-      default:
-        return _EmptyStatePanel(
-          icon: Icons.emoji_events_outlined,
-          title: QuestBoardCopy.noDoneQuests,
-          body: QuestBoardCopy.noDoneQuestsBody,
-          compact: compact,
-        );
-    }
   }
 
   Widget _buildRewards(app_model.User? user) {
@@ -891,13 +939,6 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
     );
   }
 
-  /// Web signups may store an emoji; mobile avatars use catalog ids.
-  String? _avatarEmoji(String? value) {
-    final avatar = value?.trim();
-    if (avatar == null || avatar.isEmpty) return null;
-    return avatar.runes.length <= 2 ? avatar : null;
-  }
-
   bool _isLocked(app_model.UserSettings settings) {
     if (settings.lockAppAccess) return true;
     final now = DateTime.now();
@@ -909,13 +950,11 @@ class _ChildDashboardScreenState extends State<ChildDashboardScreen>
 class _SectionHeading extends StatelessWidget {
   const _SectionHeading({
     required this.title,
-    this.subtitle,
     this.badgeLabel,
     this.badgeColor,
   });
 
   final String title;
-  final String? subtitle;
   final String? badgeLabel;
   final Color? badgeColor;
 
@@ -926,24 +965,12 @@ class _SectionHeading extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: KidTokens.midnight,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              if (subtitle != null)
-                Text(
-                  subtitle!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: KidTokens.inkMuted,
-                  ),
-                ),
-            ],
+          child: Text(
+            title,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: KidTokens.midnight,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
         if (badgeLabel != null) ...[
@@ -974,83 +1001,74 @@ class _SectionHeading extends StatelessWidget {
   }
 }
 
-class _LaneColumn extends StatelessWidget {
-  const _LaneColumn({
-    required this.lane,
-    required this.tasks,
-    required this.count,
-    required this.doneTotal,
-    required this.emptyState,
-    required this.cardBuilder,
+class _RoutineToggle extends StatelessWidget {
+  const _RoutineToggle({
+    required this.label,
+    required this.trailing,
+    required this.expanded,
+    required this.onTap,
   });
 
-  final QuestLane lane;
-  final List<Task> tasks;
-  final int count;
-  final int doneTotal;
-  final Widget emptyState;
-  final Widget Function(Task task) cardBuilder;
+  final String label;
+  final String trailing;
+  final bool expanded;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final accent = QuestTaskStyle.accentForLane(lane);
-    final label = switch (lane) {
-      QuestLane.active => QuestBoardCopy.laneActive,
-      QuestLane.review => QuestBoardCopy.laneReview,
-      QuestLane.done => QuestBoardCopy.laneDone,
-    };
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                label,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: KidTokens.midnight,
-                  fontWeight: FontWeight.w800,
+    return Material(
+      color: KidTokens.card,
+      borderRadius: BorderRadius.circular(KidTokens.radiusLg),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(KidTokens.radiusLg),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: KidTokens.space4,
+            vertical: KidTokens.space3,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(KidTokens.radiusLg),
+            border: Border.all(color: KidTokens.border),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.widgets_rounded,
+                size: 20,
+                color: KidTokens.sky700,
+              ),
+              const SizedBox(width: KidTokens.space2),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: KidTokens.midnight,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-            ),
-            Text(
-              '$count',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: KidTokens.inkMuted,
-                fontWeight: FontWeight.w800,
+              Text(
+                trailing,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: KidTokens.inkMuted,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: KidTokens.space1),
+              Icon(
+                expanded
+                    ? Icons.expand_less_rounded
+                    : Icons.expand_more_rounded,
+                color: KidTokens.inkMuted,
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: KidTokens.space2),
-        if (lane == QuestLane.done && doneTotal > tasks.length)
-          Padding(
-            padding: const EdgeInsets.only(bottom: KidTokens.space2),
-            child: Text(
-              QuestBoardCopy.showingLatest(tasks.length, doneTotal),
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: KidTokens.inkMuted,
-              ),
-            ),
-          ),
-        if (tasks.isEmpty)
-          emptyState
-        else
-          ...tasks.map(
-            (task) => Padding(
-              padding: const EdgeInsets.only(bottom: KidTokens.space3),
-              child: cardBuilder(task),
-            ),
-          ),
-      ],
+      ),
     );
   }
 }
@@ -1062,7 +1080,6 @@ class _EmptyStatePanel extends StatelessWidget {
     required this.body,
     this.actionLabel,
     this.onAction,
-    this.compact = false,
   });
 
   final IconData icon;
@@ -1070,23 +1087,20 @@ class _EmptyStatePanel extends StatelessWidget {
   final String body;
   final String? actionLabel;
   final VoidCallback? onAction;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(compact ? KidTokens.space3 : KidTokens.space4),
+      padding: const EdgeInsets.all(KidTokens.space4),
       decoration: BoxDecoration(
         color: KidTokens.card,
         borderRadius: BorderRadius.circular(KidTokens.radiusXl),
         border: Border.all(color: KidTokens.border),
       ),
       child: Column(
-        crossAxisAlignment: compact
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             width: 42,
@@ -1100,7 +1114,7 @@ class _EmptyStatePanel extends StatelessWidget {
           const SizedBox(height: KidTokens.space3),
           Text(
             title,
-            textAlign: compact ? TextAlign.start : TextAlign.center,
+            textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium?.copyWith(
               color: KidTokens.midnight,
               fontWeight: FontWeight.w800,
@@ -1109,7 +1123,7 @@ class _EmptyStatePanel extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             body,
-            textAlign: compact ? TextAlign.start : TextAlign.center,
+            textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(
               color: KidTokens.inkMuted,
               height: KidTokens.lineHeightNormal,
@@ -1117,10 +1131,7 @@ class _EmptyStatePanel extends StatelessWidget {
           ),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: KidTokens.space3),
-            Align(
-              alignment: compact ? Alignment.centerLeft : Alignment.center,
-              child: TextButton(onPressed: onAction, child: Text(actionLabel!)),
-            ),
+            TextButton(onPressed: onAction, child: Text(actionLabel!)),
           ],
         ],
       ),
@@ -1171,319 +1182,6 @@ class _InlineErrorBanner extends StatelessWidget {
             child: const Text(QuestBoardCopy.tryAgain),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _MomentumSection extends StatelessWidget {
-  const _MomentumSection();
-
-  @override
-  Widget build(BuildContext context) {
-    return Consumer<GamificationProvider>(
-      builder: (context, provider, _) {
-        final progress = provider.progress;
-        final ongoingEvents = provider.events
-            .where((event) => event.isOngoing)
-            .toList();
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _SectionHeading(
-              title: QuestBoardCopy.momentum,
-              badgeColor: KidTokens.leaf,
-            ),
-            const SizedBox(height: KidTokens.space3),
-            if (progress != null)
-              _MomentumCard(
-                progress: progress,
-                achievements: provider.unlockedAchievementCount,
-                badges: provider.unlockedBadgeCount,
-                challenges: provider.activeChallengeCount,
-                ongoingEvents: ongoingEvents,
-              )
-            else if (provider.loading)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(KidTokens.space5),
-                decoration: BoxDecoration(
-                  color: KidTokens.card,
-                  borderRadius: BorderRadius.circular(KidTokens.radiusXl),
-                  border: Border.all(color: KidTokens.border),
-                ),
-                child: const Center(child: CircularProgressIndicator()),
-              )
-            else
-              _EmptyStatePanel(
-                icon: Icons.trending_up_rounded,
-                title: QuestBoardCopy.progressUnavailable,
-                body: QuestBoardCopy.loadErrorBody,
-                actionLabel: QuestBoardCopy.tryAgain,
-                onAction: () => provider.initialize(),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _MomentumCard extends StatelessWidget {
-  const _MomentumCard({
-    required this.progress,
-    required this.achievements,
-    required this.badges,
-    required this.challenges,
-    required this.ongoingEvents,
-  });
-
-  final PlayerProgress progress;
-  final int achievements;
-  final int badges;
-  final int challenges;
-  final List<GamificationEventData> ongoingEvents;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final level = progress.level;
-    final title = progress.title;
-    final xp = progress.xp;
-    final nextLevelXp = progress.nextLevelXP;
-    final levelProgress = progress.levelProgress;
-    final xpToNextLevel = progress.xpToNextLevel;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(KidTokens.space4),
-      decoration: BoxDecoration(
-        color: KidTokens.card,
-        borderRadius: BorderRadius.circular(KidTokens.radiusXl),
-        border: Border.all(color: KidTokens.border),
-        boxShadow: KidTokens.shadowSm,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: const BoxDecoration(
-                  color: KidTokens.midnight,
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Text(
-                    '$level',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: KidTokens.white,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: KidTokens.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${QuestBoardCopy.level} $level · $title',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: KidTokens.midnight,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      '$xp / $nextLevelXp ${QuestBoardCopy.xp}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: KidTokens.inkMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                QuestBoardCopy.pointsShort(progress.points),
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: KidTokens.marigold700,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: KidTokens.space3),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(KidTokens.radiusFull),
-            child: LinearProgressIndicator(
-              value: levelProgress,
-              minHeight: 10,
-              backgroundColor: KidTokens.cloud200,
-              color: KidTokens.sky,
-            ),
-          ),
-          const SizedBox(height: KidTokens.space1),
-          Text(
-            '$xpToNextLevel ${QuestBoardCopy.xpToNextLevel}',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: KidTokens.inkMuted,
-            ),
-          ),
-          const SizedBox(height: KidTokens.space3),
-          Row(
-            children: [
-              Expanded(
-                child: _MiniStat(
-                  icon: Icons.emoji_events_rounded,
-                  value: '$achievements',
-                  label: QuestBoardCopy.achievements,
-                  onTap: () =>
-                      Navigator.pushNamed(context, AppRoutes.achievementsV2),
-                ),
-              ),
-              const SizedBox(width: KidTokens.space2),
-              Expanded(
-                child: _MiniStat(
-                  icon: Icons.military_tech_rounded,
-                  value: '$badges',
-                  label: QuestBoardCopy.badges,
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.badges),
-                ),
-              ),
-              const SizedBox(width: KidTokens.space2),
-              Expanded(
-                child: _MiniStat(
-                  icon: Icons.flag_rounded,
-                  value: '$challenges',
-                  label: QuestBoardCopy.challenges,
-                  onTap: () =>
-                      Navigator.pushNamed(context, AppRoutes.challenges),
-                ),
-              ),
-            ],
-          ),
-          if (ongoingEvents.isNotEmpty) ...[
-            const SizedBox(height: KidTokens.space3),
-            for (final event in ongoingEvents)
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(bottom: KidTokens.space2),
-                padding: const EdgeInsets.all(KidTokens.space3),
-                decoration: BoxDecoration(
-                  color: KidTokens.surfaceMarigold,
-                  borderRadius: BorderRadius.circular(KidTokens.radiusMd),
-                  border: Border.all(
-                    color: KidTokens.marigold.withValues(alpha: 0.45),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.celebration_rounded,
-                      color: KidTokens.marigold700,
-                      size: 20,
-                    ),
-                    const SizedBox(width: KidTokens.space2),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            event.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: KidTokens.midnight,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            QuestBoardCopy.eventMultiplier(
-                              event.typeLabel,
-                              event.multiplier,
-                            ),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: KidTokens.inkMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _MiniStat extends StatelessWidget {
-  const _MiniStat({
-    required this.icon,
-    required this.value,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String value;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Semantics(
-      button: true,
-      label: '$label, $value',
-      child: Material(
-        color: KidTokens.card.withValues(alpha: 0),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(KidTokens.radiusMd),
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: KidTokens.space1,
-              vertical: KidTokens.space2,
-            ),
-            decoration: BoxDecoration(
-              color: KidTokens.background,
-              borderRadius: BorderRadius.circular(KidTokens.radiusMd),
-              border: Border.all(color: KidTokens.border),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, color: KidTokens.sky700, size: 20),
-                const SizedBox(height: 2),
-                Text(
-                  value,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: KidTokens.midnight,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: KidTokens.inkMuted,
-                    letterSpacing: KidTokens.trackingNormal,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

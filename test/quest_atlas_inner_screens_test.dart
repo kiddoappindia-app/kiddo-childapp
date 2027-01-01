@@ -30,7 +30,12 @@ void main() {
     await tester.pump();
 
     expect(find.text('Chess'), findsOneWidget);
-    expect(find.text('Online Galaxy'), findsOneWidget);
+    expect(find.text('Memory'), findsOneWidget);
+    expect(find.text('Math Blitz'), findsOneWidget);
+    expect(find.text('Pattern Tap'), findsOneWidget);
+    expect(find.text('Online Galaxy'), findsNothing);
+    expect(find.text('Your points'), findsNothing);
+    expect(AppRoutes.routes.containsKey('/online-games'), isFalse);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Chess'));

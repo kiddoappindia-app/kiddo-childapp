@@ -3,13 +3,13 @@ import 'package:kiddo_shared/constants/quest_board_copy.dart';
 import 'package:kiddo_shared/models/task.dart';
 import 'package:kiddo_shared/theme/tokens.generated.dart';
 
+import 'quest_friendly_copy.dart';
 import 'quest_task_style.dart';
 
-/// A single quest ticket on the Quest Board.
+/// A single quest ticket on the child home screen.
 ///
-/// Quest cards carry the title, subject, point value, due time, a sticker-like
-/// status mark, a proof indicator, and the one primary action that matches the
-/// lane (complete, wait, or celebrate).
+/// Keeps only the useful information a kid needs: a friendly title, one short
+/// line, useful badges (photo, recurring, due) and one clear action.
 class QuestCard extends StatelessWidget {
   const QuestCard({
     super.key,
@@ -32,11 +32,14 @@ class QuestCard extends StatelessWidget {
     final softSurface = QuestTaskStyle.softSurfaceForTask(task);
     final categoryIcon = QuestTaskStyle.categoryIconFor(task.category);
     final proofAttached = task.proofUrl?.isNotEmpty ?? false;
+    final copy = QuestFriendlyCopy.forTask(task);
+    final overdue = QuestTaskStyle.isOverdue(task);
+    final rejected = QuestTaskStyle.isRejected(task);
 
     return Semantics(
       container: true,
       label: QuestBoardCopy.questSemantics(
-        task.title,
+        copy.title,
         task.category,
         task.points,
         QuestTaskStyle.statusLabelFor(task),
@@ -98,7 +101,7 @@ class QuestCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              task.title,
+                              copy.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleMedium?.copyWith(
@@ -109,12 +112,12 @@ class QuestCard extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              task.category,
-                              maxLines: 1,
+                              copy.subtitle,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelSmall?.copyWith(
+                              style: theme.textTheme.bodySmall?.copyWith(
                                 color: KidTokens.inkMuted,
-                                letterSpacing: KidTokens.trackingWide,
+                                height: KidTokens.lineHeightNormal,
                               ),
                             ),
                           ],
@@ -122,41 +125,48 @@ class QuestCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (task.description.trim().isNotEmpty) ...[
-                    const SizedBox(height: KidTokens.space2),
-                    Text(
-                      task.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: KidTokens.inkMuted,
-                        height: KidTokens.lineHeightNormal,
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: KidTokens.space3),
                   Wrap(
                     spacing: KidTokens.space2,
                     runSpacing: KidTokens.space2,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      _StatusSticker(task: task),
-                      _MetaChip(
-                        icon: Icons.schedule_rounded,
-                        label: QuestTaskStyle.dueLabelFor(task),
-                        color: QuestTaskStyle.isOverdue(task)
-                            ? KidTokens.coral700
-                            : KidTokens.inkMuted,
-                        background: QuestTaskStyle.isOverdue(task)
-                            ? KidTokens.surfaceCoral
-                            : KidTokens.background,
-                      ),
                       _MetaChip(
                         icon: Icons.star_rounded,
                         label: QuestBoardCopy.pointsShort(task.points),
                         color: KidTokens.marigold700,
                         background: KidTokens.surfaceMarigold,
                       ),
+                      if (overdue)
+                        _MetaChip(
+                          icon: Icons.priority_high_rounded,
+                          label: QuestTaskStyle.dueLabelFor(task),
+                          color: KidTokens.coral700,
+                          background: KidTokens.surfaceCoral,
+                        )
+                      else if (task.dueDate != null)
+                        _MetaChip(
+                          icon: Icons.schedule_rounded,
+                          label: QuestTaskStyle.dueLabelFor(task),
+                          color: KidTokens.sky700,
+                          background: KidTokens.surfaceSky,
+                        ),
+                      if (rejected)
+                        const _MetaChip(
+                          icon: Icons.edit_note_rounded,
+                          label: QuestBoardCopy.statusNeedsChanges,
+                          color: KidTokens.coral700,
+                          background: KidTokens.surfaceCoral,
+                        ),
+                      if (task.isRecurring)
+                        _MetaChip(
+                          icon: Icons.repeat_rounded,
+                          label: QuestBoardCopy.recurringLabel(
+                            task.recurrenceInterval,
+                          ),
+                          color: KidTokens.sky700,
+                          background: KidTokens.surfaceSky,
+                        ),
                       if (proofAttached)
                         _MetaChip(
                           icon: Icons.photo_library_rounded,
@@ -166,7 +176,7 @@ class QuestCard extends StatelessWidget {
                           onTap: onViewProof,
                         )
                       else if (task.requiresPhoto)
-                        _MetaChip(
+                        const _MetaChip(
                           icon: Icons.photo_camera_rounded,
                           label: QuestBoardCopy.photoProofNeeded,
                           color: KidTokens.marigold700,
@@ -188,23 +198,27 @@ class QuestCard extends StatelessWidget {
   Widget _buildActionRow(BuildContext context, ThemeData theme, Color accent) {
     if (task.isActive) {
       final foreground = QuestTaskStyle.foregroundOn(accent);
+      final label = completing
+          ? QuestBoardCopy.completingQuest
+          : task.requiresPhoto
+          ? QuestBoardCopy.homeTakePhoto
+          : QuestBoardCopy.completeQuest;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            QuestTaskStyle.isRejected(task)
-                ? QuestBoardCopy.rejectedHint
-                : QuestBoardCopy.earnPoints(task.points),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: QuestTaskStyle.isRejected(task)
-                  ? KidTokens.coral700
-                  : KidTokens.inkMuted,
-              fontWeight: FontWeight.w700,
+          if (QuestTaskStyle.isRejected(task))
+            Padding(
+              padding: const EdgeInsets.only(bottom: KidTokens.space2),
+              child: Text(
+                QuestBoardCopy.rejectedHint,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: KidTokens.coral700,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: KidTokens.space2),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
@@ -214,7 +228,7 @@ class QuestCard extends StatelessWidget {
                 foregroundColor: foreground,
                 disabledBackgroundColor: KidTokens.cloud200,
                 disabledForegroundColor: KidTokens.inkMuted,
-                minimumSize: const Size(0, 40),
+                minimumSize: const Size(0, 44),
                 padding: const EdgeInsets.symmetric(
                   horizontal: KidTokens.space4,
                   vertical: KidTokens.space1,
@@ -232,14 +246,13 @@ class QuestCard extends StatelessWidget {
                         color: KidTokens.inkMuted,
                       ),
                     )
-                  : const Icon(Icons.arrow_forward_rounded, size: 17),
-              label: Text(
-                completing
-                    ? QuestBoardCopy.completingQuest
-                    : QuestBoardCopy.completeQuest,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+                  : Icon(
+                      task.requiresPhoto
+                          ? Icons.photo_camera_rounded
+                          : Icons.check_rounded,
+                      size: 17,
+                    ),
+              label: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
             ),
           ),
         ],
@@ -281,67 +294,6 @@ class QuestCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _StatusSticker extends StatelessWidget {
-  const _StatusSticker({required this.task});
-
-  final Task task;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final strongAccent = QuestTaskStyle.strongAccentForTask(task);
-    final surface = QuestTaskStyle.softSurfaceForTask(task);
-
-    return Transform.rotate(
-      angle: -0.035,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 132),
-        padding: const EdgeInsets.symmetric(
-          horizontal: KidTokens.space2,
-          vertical: 5,
-        ),
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(9),
-            topRight: Radius.circular(3),
-            bottomLeft: Radius.circular(3),
-            bottomRight: Radius.circular(9),
-          ),
-          border: Border.all(
-            color: strongAccent.withValues(alpha: 0.55),
-            width: 1.2,
-          ),
-          boxShadow: KidTokens.shadowSm,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              QuestTaskStyle.iconForTask(task),
-              size: 13,
-              color: strongAccent,
-            ),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                QuestTaskStyle.statusLabelFor(task),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: strongAccent,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: KidTokens.trackingNormal,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

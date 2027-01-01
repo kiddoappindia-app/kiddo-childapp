@@ -71,13 +71,24 @@ class _ChildStoreScreenState extends State<ChildStoreScreen>
 
   @override
   Widget build(BuildContext context) {
+    final coins = context.watch<AuthProvider>().user?.points ?? 0;
     return Scaffold(
+      backgroundColor: KidTokens.background,
       appBar: AppBar(
-        title: const Text(
-          'Reward Store',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: const Text('Shop', maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: KidTokens.space3),
+            child: Center(
+              child: QuestBadge(
+                icon: Icons.monetization_on_rounded,
+                label: '$coins',
+                color: KidTokens.marigold700,
+                background: KidTokens.surfaceMarigold,
+              ),
+            ),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: KidTokens.sky,
@@ -121,12 +132,15 @@ class _ChildStoreScreenState extends State<ChildStoreScreen>
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(KidTokens.space4),
-          children: const [
-            SizedBox(height: 36),
+          children: [
+            const SizedBox(height: 36),
             QuestEmptyState(
               icon: Icons.storefront_rounded,
-              title: 'Store is empty',
-              message: 'Your parent will add rewards soon!',
+              title: 'No rewards yet',
+              message:
+                  'Ask your parent to add rewards you can unlock with your coins.',
+              actionLabel: 'Check again',
+              onAction: provider.loadItems,
             ),
           ],
         ),
@@ -168,14 +182,19 @@ class _ChildStoreScreenState extends State<ChildStoreScreen>
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(KidTokens.space4),
-          children: const [
-            SizedBox(height: 36),
+          children: [
+            const SizedBox(height: 36),
             QuestEmptyState(
               icon: Icons.receipt_long_rounded,
               title: 'No rewards yet',
               message: 'Redeem items from the shop to see them here.',
               color: KidTokens.marigold700,
               background: KidTokens.surfaceMarigold,
+              actionLabel: 'Check again',
+              onAction: () {
+                final childId = context.read<AuthProvider>().user?.id;
+                if (childId != null) provider.loadMyRedemptions(childId);
+              },
             ),
           ],
         ),

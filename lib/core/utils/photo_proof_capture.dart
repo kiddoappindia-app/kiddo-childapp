@@ -30,6 +30,31 @@ class PhotoProofCapture {
 
   static final ImagePicker _picker = ImagePicker();
 
+  /// Picks one photo from [source] and returns it as a base64 data URL.
+  ///
+  /// Returns `null` when the child cancels the picker. Throws
+  /// [PhotoProofException] with a child-friendly message when the source
+  /// cannot be opened or the photo cannot be used.
+  static Future<String?> pickFromSource(ImageSource source) async {
+    XFile? image;
+    try {
+      image = await _picker.pickImage(
+        source: source,
+        maxWidth: maxWidth.toDouble(),
+        imageQuality: imageQuality,
+        preferredCameraDevice: CameraDevice.rear,
+      );
+    } on PlatformException catch (error) {
+      throw PhotoProofException(
+        source == ImageSource.camera
+            ? 'Could not open the camera: ${error.message ?? error.code}'
+            : 'Could not open the photo library: ${error.message ?? error.code}',
+      );
+    }
+    if (image == null) return null;
+    return _toDataUrl(image);
+  }
+
   static Future<String?> capture(BuildContext context) async {
     XFile? image;
     Object? cameraError;
@@ -91,7 +116,9 @@ class PhotoProofCapture {
   static Future<String> _toDataUrl(XFile image) async {
     final bytes = await image.readAsBytes();
     if (bytes.isEmpty) {
-      throw const PhotoProofException('That photo looks empty. Please try again.');
+      throw const PhotoProofException(
+        'That photo looks empty. Please try again.',
+      );
     }
     if (bytes.length > maxBytes) {
       throw const PhotoProofException(
@@ -103,12 +130,12 @@ class PhotoProofCapture {
     final mimeType = name.endsWith('.png')
         ? 'image/png'
         : name.endsWith('.webp')
-            ? 'image/webp'
-            : name.endsWith('.gif')
-                ? 'image/gif'
-                : name.endsWith('.heic') || name.endsWith('.heif')
-                    ? 'image/heic'
-                    : 'image/jpeg';
+        ? 'image/webp'
+        : name.endsWith('.gif')
+        ? 'image/gif'
+        : name.endsWith('.heic') || name.endsWith('.heif')
+        ? 'image/heic'
+        : 'image/jpeg';
 
     return 'data:$mimeType;base64,${base64Encode(bytes)}';
   }
